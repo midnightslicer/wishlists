@@ -1,0 +1,12 @@
+You're invited to <%= @space.name %>'s wishlists!
+
+<%= @inviter&.display_name || "Someone" %> invited you to <%= @app_name %>, where
+<%= @space.name %> keeps everyone's wishlists in one place. Add yours, see
+everyone else's, and mark what you've bought without spoiling the surprise.
+<% if @note.present? %>
+
+Note: <%= @note %>
+<% end %>
+
+Join here (works once, expires in 7 days):
+<%= @join_url %>

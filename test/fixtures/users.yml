@@ -1,0 +1,35 @@
+# Devise users need email + encrypted_password. Everyone belongs to one space.
+<% password = Devise::Encryptor.digest(User, "password") %>
+
+# Runs the server; also an organizer in the Smiths' space.
+admin:
+  space: smiths
+  email: admin@example.com
+  encrypted_password: <%= password %>
+  display_name: Admin User
+  color: "#6366f1"
+  admin: true
+  organizer: true
+
+member:
+  space: smiths
+  email: member@example.com
+  encrypted_password: <%= password %>
+  display_name: Member User
+  color: "#22c55e"
+
+sarah:
+  space: smiths
+  email: sarah@example.com
+  encrypted_password: <%= password %>
+  display_name: Sarah
+  color: "#ec4899"
+
+# Another family: must never see (or be seen by) the Smiths.
+outsider:
+  space: garcias
+  email: outsider@example.com
+  encrypted_password: <%= password %>
+  display_name: Olivia Garcia
+  color: "#f97316"
+  organizer: true

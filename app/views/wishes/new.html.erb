@@ -1,0 +1,8 @@
+<% content_for :title, "Add a wish" %>
+<div class="page-header">
+  <h1>Add a wish</h1>
+</div>
+
+<div class="form-card">
+  <%= render "wishes/form", wish: @wish, submit: "Add to my list", cancel: wishes_path, autofocus: true %>
+</div>

@@ -1,0 +1,49 @@
+<%# Someone else's wish as a buyer sees it: who's bought it, and "I bought
+    this" / "Never mind". Never render this for the wish's owner (WishStatus
+    refuses to be built for them). Locals: status (WishStatus). %>
+<% wish = status.wish
+   mine = status.mine %>
+<li class="wish-card <%= 'is-bought' if status.all_bought? && !mine %> <%= 'is-mine' if mine %> <%= 'is-removed' unless wish.listed? %>" id="<%= dom_id(wish) %>">
+  <div class="wish-main">
+    <h3 class="wish-name"><%= wish.name %></h3>
+    <%= render "wishes/meta", wish: wish %>
+    <div class="wish-status">
+      <% if mine %>
+        <span class="status-chip status-completed"><%= icon(:check) %><%= mine.quantity > 1 ? "You're getting #{mine.quantity}" : "You're getting this" %></span>
+      <% end %>
+      <% others = status.purchases.reject { |purchase| purchase == mine } %>
+      <% if others.any? %>
+        <span class="status-chip status-planned"><%= icon(:gift) %>Bought by <%= others.map { |purchase| purchase.quantity > 1 ? "#{purchase.user.display_name} (#{purchase.quantity})" : purchase.user.display_name }.to_sentence %></span>
+      <% end %>
+      <% if wish.quantity > 1 && status.bought.positive? && wish.listed? %>
+        <span class="status-chip <%= status.all_bought? ? 'status-completed' : 'status-in_progress' %>"><%= status.all_bought? ? "All #{wish.quantity} bought" : "#{status.remaining} of #{wish.quantity} still to get" %></span>
+      <% end %>
+      <% if !wish.listed? %>
+        <span class="status-chip status-undone"><%= icon(:alert_circle) %>Taken off <%= possessive(wish.user.display_name) %> list</span>
+      <% elsif mine&.wish_changed_since? %>
+        <% popover_id = "changes_#{dom_id(wish)}" %>
+        <button type="button" class="status-chip status-in_progress changed-chip" popovertarget="<%= popover_id %>"
+                aria-label="Changed since you bought it: see what changed">
+          <%= icon(:pencil) %>Changed since you bought it<%= icon(:chevron_down) %>
+        </button>
+        <%= render "purchases/changes", purchase: mine, id: popover_id %>
+      <% end %>
+    </div>
+  </div>
+  <div class="wish-actions">
+    <% if wish.listed? && status.max_for_viewer > (mine&.quantity || 0) %>
+      <%= form_with url: wish_purchase_path(wish), method: :post, class: "buy-form" do |f| %>
+        <% max = status.max_for_viewer %>
+        <% if max > 1 %>
+          <%= f.label :quantity, "How many?", class: "visually-hidden", for: "quantity_#{wish.id}" %>
+          <%= f.select :quantity, (1..max).to_a, { selected: mine ? mine.quantity + 1 : 1 }, id: "quantity_#{wish.id}", class: "qty-select",
+                       "aria-label": "How many of #{wish.name}" %>
+        <% end %>
+        <%= f.button type: "submit", class: "btn #{mine ? '' : 'btn-primary'} btn-small" do %><%= icon_label(:gift, mine ? "Change how many" : "I bought this") %><% end %>
+      <% end %>
+    <% end %>
+    <% if mine %>
+      <%= button_to wish_purchase_path(wish), method: :delete, class: "btn btn-quiet btn-small" do %><%= icon_label(:undo, "Never mind") %><% end %>
+    <% end %>
+  </div>
+</li>

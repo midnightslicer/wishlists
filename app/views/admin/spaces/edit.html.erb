@@ -1,0 +1,64 @@
+<% content_for :title, @space.name_was %>
+<%= render "admin/tabs" %>
+<div class="page-header">
+  <h1><%= @space.name_was %></h1>
+  <div class="header-actions">
+    <%= link_to new_admin_invitation_path(space_id: @space.id, organizer: (1 if @members.none?(&:organizer?))), class: "btn btn-primary" do %><%= icon_label(:user_plus, "Invite someone") %><% end %>
+  </div>
+</div>
+
+<%= render "shared/form_errors", object: @space %>
+
+<section class="account-section">
+  <h2>People</h2>
+  <% if @members.any? %>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Email</th><th>Organizer</th></tr></thead>
+        <tbody>
+          <% @members.each do |member| %>
+            <tr>
+              <td><%= member.display_name %><%= " (you)" if member == current_user %></td>
+              <td><%= member.email %></td>
+              <td>
+                <%= button_to (member.organizer? ? "Yes: remove" : "No: make organizer"), admin_user_path(member), method: :patch,
+                              params: { user: { organizer: member.organizer? ? "0" : "1" } }, class: "btn btn-quiet btn-small",
+                              disabled: member == current_user %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <p><small>Organizers can invite people into <%= @space.name_was %>. Delete accounts from the People tab.</small></p>
+  <% else %>
+    <p class="empty-hint"><%= icon(:user_plus) %><span>Nobody yet. Invite someone as an organizer and they can bring in the rest.</span></p>
+  <% end %>
+  <% if @invitations.any? %>
+    <p><small><%= pluralize(@invitations.size, "invitation") %> waiting: <%= link_to "see invitations", admin_invitations_path %>.</small></p>
+  <% end %>
+</section>
+
+<section class="account-section">
+  <h2>Name</h2>
+  <div class="form-card">
+    <%= form_with model: @space, url: admin_space_path(@space), method: :patch do |f| %>
+      <div class="form-field">
+        <%= f.label :name, "Name" %>
+        <%= f.text_field :name, required: true, maxlength: 80 %>
+      </div>
+      <div class="form-actions">
+        <%= f.button type: "submit", class: "btn btn-primary" do %><%= icon_label(:save, "Save") %><% end %>
+      </div>
+    <% end %>
+  </div>
+</section>
+
+<% unless @space == current_space %>
+  <section class="account-section">
+    <h2>Delete</h2>
+    <p class="page-intro">Deletes every account in <%= @space.name_was %>, with their lists. It can't be undone.</p>
+    <%= button_to admin_space_path(@space), method: :delete, class: "btn btn-danger",
+                  form: { data: { turbo_confirm: "Delete #{@space.name_was}, its #{pluralize(@members.size, 'account')} and all their lists? This can't be undone." } } do %><%= icon_label(:trash, "Delete space") %><% end %>
+  </section>
+<% end %>

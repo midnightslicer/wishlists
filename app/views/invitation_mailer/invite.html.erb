@@ -1,0 +1,22 @@
+<h1>You're invited to <%= @space.name %>'s wishlists!</h1>
+
+<p>
+  <%= @inviter&.display_name || "Someone" %> invited you to <%= @app_name %>, where
+  <strong><%= @space.name %></strong> keeps everyone's wishlists in one place. Add yours, see everyone
+  else's, and mark what you've bought without spoiling the surprise.
+</p>
+
+<% if @note.present? %>
+  <blockquote><%= @note %></blockquote>
+<% end %>
+
+<p>
+  <%= link_to "Join #{@space.name}", @join_url %>
+</p>
+
+<p>
+  Or paste this link into your browser:<br>
+  <%= @join_url %>
+</p>
+
+<p>This invitation works once and expires in 7 days.</p>

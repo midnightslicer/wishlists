@@ -1,0 +1,8 @@
+<%# Price, how many, and the link: the same on every view of a wish. Locals: wish. %>
+<div class="wish-meta">
+  <span class="wish-price"><%= money(wish.price_cents) %></span>
+  <% if wish.quantity > 1 %><span class="wish-qty">× <%= wish.quantity %></span><% end %>
+  <% if wish.link %>
+    <%= link_to wish.link, class: "wish-link", target: "_blank", rel: "noopener noreferrer nofollow" do %><%= icon(:link) %><span><%= wish.link_host || "Link" %></span><% end %>
+  <% end %>
+</div>

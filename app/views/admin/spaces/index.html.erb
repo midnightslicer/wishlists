@@ -1,0 +1,41 @@
+<% content_for :title, "Spaces" %>
+<%= render "admin/tabs" %>
+<h1>Spaces</h1>
+<p class="page-intro">
+  Each family gets its own space. People only ever see the lists in theirs. You see who's in each one, never their lists.
+</p>
+
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr><th>Name</th><th>People</th><th>Started</th><th></th></tr>
+  </thead>
+  <tbody>
+    <% @spaces.each do |space| %>
+      <tr>
+        <td><%= link_to space.name, edit_admin_space_path(space) %><%= " (yours)" if space == current_space %></td>
+        <td><%= space.try(:members_count) || space.users.count %></td>
+        <td><%= space.created_at.strftime("%b %-d, %Y") %></td>
+        <td class="table-actions">
+          <%= link_to "People & invitations", edit_admin_space_path(space), class: "btn btn-quiet btn-small" %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+</div>
+
+<h2>Make a space</h2>
+<p class="page-intro">For another family. You'll invite its first person next.</p>
+<%= render "shared/form_errors", object: @space %>
+<div class="form-card">
+  <%= form_with model: @space, url: admin_spaces_path do |f| %>
+    <div class="form-field">
+      <%= f.label :name, "Name" %>
+      <%= f.text_field :name, placeholder: "e.g. The Garcias", required: true, maxlength: 80 %>
+    </div>
+    <div class="form-actions">
+      <%= f.button type: "submit", class: "btn btn-primary" do %><%= icon_label(:plus, "Make the space") %><% end %>
+    </div>
+  <% end %>
+</div>

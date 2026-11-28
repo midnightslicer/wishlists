@@ -1,0 +1,11 @@
+<% content_for :title, "Join #{@invitation.space.name}" %>
+<h1>You're already signed in</h1>
+<p class="page-intro">
+  This invitation is for someone new to join <strong><%= @invitation.space.name %></strong>, and you're signed in as
+  <strong><%= current_user.email %></strong> in <%= current_space.name %>. Each account belongs to one space, so if
+  it's meant for someone else, pass the link on. If it's for you with another email, sign out first.
+</p>
+<div class="form-actions">
+  <%= link_to "Back to my lists", root_path, class: "btn btn-primary" %>
+  <%= button_to destroy_user_session_path, method: :delete, class: "btn btn-quiet" do %><%= icon_label(:log_out, "Sign out") %><% end %>
+</div>

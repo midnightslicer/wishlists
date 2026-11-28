@@ -1,0 +1,5 @@
+# Sarah bought one pair of Member's socks.
+sarah_socks:
+  wish: socks
+  user: sarah
+  quantity: 1

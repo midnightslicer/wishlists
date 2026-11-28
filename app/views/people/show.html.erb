@@ -1,0 +1,42 @@
+<% content_for :title, "#{possessive(@person.display_name)} list" %>
+<%# "I bought this" / "Never mind" redirect back here: Turbo morphs in what
+    changed and keeps the scroll, rather than repainting the page. %>
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
+<div class="profile-header">
+  <%= person_avatar(@person, class: "profile-avatar") %>
+  <div class="profile-heading">
+    <h1><%= possessive(@person.display_name) %> list</h1>
+    <div class="meta-line">
+      <span><%= pluralize(@open.size + @bought.size, "wish", plural: "wishes") %></span>
+      <%= birthday_hint(@person) %>
+    </div>
+  </div>
+</div>
+
+<p class="secret-note"><%= icon(:eye_off) %>
+  <span><%= @person.display_name %> can't see any of this: not who bought what, not even that anything's been bought.</span>
+</p>
+
+<% if @open.empty? && @bought.empty? %>
+  <div class="empty-state">
+    <span class="banner-icon"><%= icon(:gift) %></span>
+    <h2>Nothing here yet</h2>
+    <p><%= @person.display_name %> hasn't added any wishes. Give them a nudge!</p>
+  </div>
+<% else %>
+  <% if @open.any? %>
+    <h2 class="section-title"><%= icon(:sparkles) %>Up for grabs</h2>
+    <ul class="wish-list">
+      <%= render partial: "people/wish", collection: @open, as: :status %>
+    </ul>
+  <% else %>
+    <p class="empty-hint"><%= icon(:party) %><span>Everything on <%= possessive(@person.display_name) %> list is bought. Nice work, everyone.</span></p>
+  <% end %>
+
+  <% if @bought.any? %>
+    <h2 class="section-title"><%= icon(:check_circle) %>Already bought</h2>
+    <ul class="wish-list">
+      <%= render partial: "people/wish", collection: @bought, as: :status %>
+    </ul>
+  <% end %>
+<% end %>

@@ -1,0 +1,36 @@
+<% content_for :title, "Invite someone" %>
+<div class="page-header">
+  <div>
+    <h1>Invite someone to <%= current_space.name %></h1>
+    <p>They'll make an account and start their own list. Invitations work once and last a week.</p>
+  </div>
+</div>
+
+<div class="form-card">
+  <%= render "shared/invitation_form", invitation: @invitation, url: space_invitations_path, cancel: root_path %>
+</div>
+
+<% if @pending.any? %>
+  <section class="account-section">
+    <h2 class="section-title"><%= icon(:mail) %>Waiting to join</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Who</th><th>Invited by</th><th>Link expires</th><th></th></tr></thead>
+        <tbody>
+          <% @pending.each do |invitation| %>
+            <tr>
+              <td><%= invitation.email.presence || "Anyone with the link" %><% if invitation.organizer? %><br><small>as an organizer</small><% end %></td>
+              <td><%= invitation.invited_by&.display_name || "Someone" %></td>
+              <td><%= invitation.expires_at.strftime("%b %-d") %></td>
+              <td class="table-actions">
+                <%= button_to "New link", resend_space_invitation_path(invitation), method: :post, class: "btn btn-quiet btn-small" %>
+                <%= button_to "Never mind", space_invitation_path(invitation), method: :delete, class: "btn btn-danger btn-small",
+                              form: { data: { turbo_confirm: "Cancel this invitation? The link stops working." } } %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<% end %>

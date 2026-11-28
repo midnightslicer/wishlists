@@ -1,0 +1,58 @@
+<% content_for :title, "Shopping" %>
+<%# "I bought this" / "Never mind" redirect back here: Turbo morphs in what
+    changed and keeps the scroll, rather than repainting the page. %>
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
+<div class="page-header">
+  <div>
+    <h1>Your shopping</h1>
+    <% if @groups.any? %>
+      <p>
+        <%= pluralize(@groups.sum { |_, purchases| purchases.sum(&:quantity) }, "gift") %> for
+        <%= pluralize(@groups.size, "person", plural: "people") %>, about <strong><%= money(@total_cents) %></strong> in all.
+      </p>
+    <% end %>
+  </div>
+</div>
+
+<% if @others.any? %>
+  <nav class="shop-lists" aria-label="Everyone's lists">
+    <h2 class="section-title"><%= icon(:gift) %>Shop a list</h2>
+    <ul class="shop-list-chips">
+      <% @others.each do |person| %>
+        <% total = @wish_counts.fetch(person.id, 0)
+           open = @open_counts[person.id] %>
+        <li>
+          <%= link_to person_path(person), class: "shop-list-chip", style: "--user-color: #{person.color}; --user-fg: #{contrast_color(person.color)}" do %>
+            <%= person_avatar(person) %>
+            <span class="shop-list-name"><%= person.display_name %>
+              <small><% if total.zero? %>Nothing yet<% elsif open.zero? %>All bought<% else %><%= open %> up for grabs<% end %></small>
+            </span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </nav>
+<% end %>
+
+<% if @groups.empty? %>
+  <div class="empty-state">
+    <span class="banner-icon"><%= icon(:shopping_bag) %></span>
+    <h2>Nothing bought yet</h2>
+    <p>When you tap <strong>I bought this</strong> on someone's list, it shows up here so you can keep track.</p>
+  </div>
+<% else %>
+  <% @groups.each do |person, purchases| %>
+    <section class="shopping-group">
+      <h2 class="shopping-person">
+        <%= person_avatar(person) %>
+        <%= link_to "For #{person.display_name}", person_path(person) %>
+        <span class="shopping-subtotal"><%= money(purchases.sum { |purchase| purchase.wish.price_cents * purchase.quantity }) %></span>
+      </h2>
+      <ul class="wish-list">
+        <% purchases.sort_by { |purchase| purchase.wish.name.downcase }.each do |purchase| %>
+          <%= render "people/wish", status: WishStatus.new(purchase.wish, viewer: current_user) %>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+<% end %>

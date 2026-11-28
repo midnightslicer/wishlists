@@ -1,0 +1,43 @@
+<%# What changed on a wish since you bought it, in a popover the "Changed
+    since you bought it" chip opens. Locals: purchase (yours), id. %>
+<% wish = purchase.wish
+   changes = purchase.wish_changes %>
+<div class="changes-popover" id="<%= id %>" popover role="dialog" aria-labelledby="<%= id %>_title">
+  <h3 id="<%= id %>_title"><%= icon(:pencil) %>What changed</h3>
+  <% if changes.empty? %>
+    <p><%= wish.user.display_name %> changed this after you bought it, but this was bought before Wishlists kept track of the details, so we can't say what changed.</p>
+  <% else %>
+    <p>Since you bought it, <%= wish.user.display_name %> changed:</p>
+    <dl class="changes-list">
+      <% changes.each do |change| %>
+        <% case change.field
+           when :name %>
+          <dt>Name</dt>
+          <dd><del><%= change.was %></del> <%= icon(:arrow_right) %> <ins><%= change.now %></ins></dd>
+        <% when :price_cents %>
+          <dt>Price</dt>
+          <dd><del><%= money(change.was) %></del> <%= icon(:arrow_right) %> <ins><%= money(change.now) %></ins></dd>
+        <% when :quantity %>
+          <dt>How many they want</dt>
+          <dd><del><%= change.was %></del> <%= icon(:arrow_right) %> <ins><%= change.now %></ins></dd>
+        <% when :link %>
+          <dt>Link</dt>
+          <dd>
+            <% if change.now.blank? %>
+              Removed (it was <del><%= link_host_of(change.was) %></del>)
+            <% elsif change.was.blank? %>
+              Added: <%= link_to wish.link_host || "the new link", wish.link, target: "_blank", rel: "noopener noreferrer" %>
+            <% else %>
+              <del><%= link_host_of(change.was) %></del> <%= icon(:arrow_right) %>
+              <%= link_to wish.link_host || "the new link", wish.link, target: "_blank", rel: "noopener noreferrer" %>
+            <% end %>
+          </dd>
+        <% end %>
+      <% end %>
+    </dl>
+    <% if changes.any? { |change| change.field != :quantity } %>
+      <p class="changes-hint">Worth a look in case it's not what you got. Already have it? It still counts as bought.</p>
+    <% end %>
+  <% end %>
+  <button type="button" class="btn btn-small" popovertarget="<%= id %>" popovertargetaction="hide">Got it</button>
+</div>

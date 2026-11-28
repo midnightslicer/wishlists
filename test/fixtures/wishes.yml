@@ -1,0 +1,19 @@
+slippers:
+  user: member
+  name: Fuzzy slippers
+  price_cents: 2499
+  link: https://www.example.com/slippers
+  quantity: 1
+  position: 0
+
+socks:
+  user: member
+  name: Wool socks
+  price_cents: 1200
+  quantity: 3
+  position: 1
+
+olivias_book:
+  user: outsider
+  name: A good book
+  price_cents: 1800

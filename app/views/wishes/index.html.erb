@@ -1,0 +1,59 @@
+<% content_for :title, "My list" %>
+<%# Adding, taking off and saving come back here: Turbo morphs in what
+    changed (the new wish rises into place) and keeps the scroll. %>
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
+<div class="page-header">
+  <div>
+    <h1>My list</h1>
+    <p><%= pluralize(@wishes.size, "wish", plural: "wishes") %>, all in one place. Everyone in <%= current_space.name %> can see it.</p>
+  </div>
+</div>
+
+<p class="secret-note"><%= icon(:eye_off) %>
+  <span>Your list never shows what's been bought, so your gifts stay a surprise.
+    Got something already? Take it off so nobody buys it twice.</span>
+</p>
+
+<div class="wish-layout">
+  <section class="form-card add-wish" aria-labelledby="add-wish-title">
+    <h2 id="add-wish-title"><%= icon(:plus) %> Add a wish</h2>
+    <%= render "wishes/form", wish: @wish, submit: "Add to my list", autofocus: @wishes.empty? %>
+  </section>
+
+  <section aria-label="Your wishes">
+    <% if @wishes.any? %>
+      <% if @wishes.size > 1 %>
+        <p class="sort-hint"><%= icon(:grip) %><span>Pick a wish up and drag it to put your favourites first. Everyone sees your list in this order.</span></p>
+      <% end %>
+      <ul class="wish-list is-own" data-controller="sortable" data-sortable-url-value="<%= order_wishes_path %>"
+          data-sortable-status-value="sort-status">
+        <% @wishes.each do |wish| %>
+          <li class="wish-card <%= 'is-sortable' if @wishes.size > 1 %>" id="<%= dom_id(wish) %>" data-sortable-target="item" data-id="<%= wish.id %>"
+              <% if @wishes.size > 1 %>data-action="pointerdown->sortable#press"<% end %>>
+            <% if @wishes.size > 1 %>
+              <button type="button" class="sort-handle" data-action="keydown->sortable#nudge"
+                      aria-label="Move <%= wish.name %> (use the arrow keys)" title="Drag to reorder"><%= icon(:grip) %></button>
+            <% end %>
+            <div class="wish-main">
+              <h3 class="wish-name"><%= wish.name %></h3>
+              <%= render "wishes/meta", wish: wish %>
+            </div>
+            <div class="wish-actions">
+              <%= link_to edit_wish_path(wish), class: "btn btn-quiet btn-icon", title: "Change it", "aria-label": "Change #{wish.name}" do %><%= icon(:pencil) %><% end %>
+              <%= button_to wish_path(wish), method: :delete, class: "btn btn-quiet btn-icon btn-icon-danger", title: "Take it off my list",
+                            "aria-label": "Take #{wish.name} off my list",
+                            form: { data: { turbo_confirm: "Take #{wish.name} off your list?" } } do %><%= icon(:trash) %><% end %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+      <p id="sort-status" class="visually-hidden" role="status"></p>
+    <% else %>
+      <div class="empty-state">
+        <span class="banner-icon"><%= icon(:gift) %></span>
+        <h2>Your list is empty</h2>
+        <p>Add the things you'd love to get. A name and a rough price are all it takes; a link helps.</p>
+      </div>
+    <% end %>
+  </section>
+</div>

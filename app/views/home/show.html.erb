@@ -1,0 +1,68 @@
+<% content_for :title, current_space.name %>
+<div class="page-header">
+  <div>
+    <h1><%= current_space.name %></h1>
+    <p>Pick someone to see their list. Whatever you buy stays secret from them.</p>
+  </div>
+  <% if @my_purchases.positive? || current_user.organizer? %>
+    <div class="header-actions">
+      <% if @my_purchases.positive? %>
+        <%= link_to shopping_path, class: "btn" do %><%= icon_label(:shopping_bag, "Your shopping (#{@my_purchases})") %><% end %>
+      <% end %>
+      <%# Organizers invite their family from here; admins also have Admin > Invitations. %>
+      <% if current_user.organizer? %>
+        <%= link_to new_space_invitation_path, class: "btn btn-primary" do %><%= icon_label(:user_plus, "Invite someone") %><% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+
+<div class="dashboard-grid">
+  <%# Yours first, and it only counts wishes: never what's been bought. %>
+  <% count = @wish_counts.fetch(current_user.id, 0) %>
+  <%= link_to wishes_path, class: "person-card person-card-link is-me", style: "--user-color: #{current_user.color}; --user-fg: #{contrast_color(current_user.color)}" do %>
+    <div class="person-identity">
+      <%= person_avatar(current_user) %>
+      <div class="person-meta">
+        <span class="person-name">Your list</span>
+        <%= birthday_hint(current_user) %>
+      </div>
+    </div>
+    <p class="person-stats">
+      <span><% if count.zero? %>Nothing on it yet. <strong>Add your first wish</strong><% else %><%= pluralize(count, "wish", plural: "wishes") %> · <strong>Add more</strong><% end %></span>
+      <%= icon(:arrow_right) %>
+    </p>
+  <% end %>
+
+  <% @others.each do |person| %>
+    <% total = @wish_counts.fetch(person.id, 0)
+       open = @open_counts[person.id] %>
+    <%= link_to person_path(person), class: "person-card person-card-link", style: "--user-color: #{person.color}; --user-fg: #{contrast_color(person.color)}" do %>
+      <div class="person-identity">
+        <%= person_avatar(person) %>
+        <div class="person-meta">
+          <span class="person-name"><%= person.display_name %></span>
+          <%= birthday_hint(person) %>
+        </div>
+      </div>
+      <p class="person-stats">
+        <% if total.zero? %>
+          <span>Nothing on <%= possessive(person.display_name) %> list yet.</span>
+        <% elsif open.zero? %>
+          <span class="status-chip status-completed"><%= icon(:check) %>All bought</span>
+        <% else %>
+          <span><%= pluralize(total, "wish", plural: "wishes") %> · <strong><%= open %> up for grabs</strong></span>
+        <% end %>
+        <%= icon(:arrow_right) %>
+      </p>
+    <% end %>
+  <% end %>
+</div>
+
+<% if @others.empty? %>
+  <p class="empty-hint"><%= icon(:user_plus) %>
+    <span>It's just you so far.
+      <% if current_user.can_invite? %><%= link_to "Invite your family", new_space_invitation_path %> so they can see your list (and you theirs).<% else %>Ask your space's organizer to invite everyone.<% end %>
+    </span>
+  </p>
+<% end %>

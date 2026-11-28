@@ -1,0 +1,11 @@
+<% content_for :title, "Invitation" %>
+<div class="page-header">
+  <h1>Invitation for <%= @invitation.email.presence || "someone new" %></h1>
+</div>
+
+<%= render "shared/invitation_link", invitation: @invitation, join_url: @join_url, resend_url: resend_space_invitation_path(@invitation) %>
+
+<div class="form-actions">
+  <%= link_to new_space_invitation_path, class: "btn btn-primary" do %><%= icon_label(:user_plus, "Invite someone else") %><% end %>
+  <%= link_to "Back to everyone", root_path, class: "btn btn-quiet" %>
+</div>
