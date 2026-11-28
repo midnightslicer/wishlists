@@ -37,7 +37,7 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     get wishes_path
     assert_select "#snow[data-controller=snow][data-turbo-permanent]"
     assert_select "body.christmas[data-signed-in]"
-    assert_select "nav .xmas-lights span", count: 64
+    assert_select "nav .xmas-lights span", count: 96
     wreath = wreath_path(Wreath::VERSION, users(:member).id, format: :svg)
     assert_select ".nav-avatar[style*=?]", %(--wreath: url("#{wreath}"))
     get wreath

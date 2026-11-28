@@ -1712,8 +1712,11 @@ body.christmas::before {
 .christmas .avatar-preview::after { content: none; } /* not on the photo being chosen */
 
 /* Lights strung along the bottom edge of the top bar, one bulb per swag of
-   wire, in five colours, each twinkling on a beat of its own. */
+   wire, in five colours, each twinkling on a beat of its own. 96 bulbs,
+   44px apart, reach across 4,224px; on a screen wider than that they space
+   out (--gap) so the string still runs edge to edge. */
 .xmas-lights {
+  --gap: max(44px, calc(100vw / 96));
   position: absolute;
   top: calc(100% - 3px);
   left: 0;
@@ -1721,21 +1724,21 @@ body.christmas::before {
   z-index: 0; /* under the account menu */
   height: 30px;
   display: flex;
-  overflow: hidden;
+  overflow: clip visible; /* cut the string at the screen's edge, but not the glow below it */
   pointer-events: none;
-  background: url("/christmas/wire.svg") 0 0 / 44px 14px repeat-x;
+  background: url("/christmas/wire.svg") 0 0 / var(--gap) 14px repeat-x;
 }
 .xmas-lights span {
   --bulb: #ff4d4d;
   position: relative;
   flex: none;
-  width: 44px;
+  width: var(--gap);
 }
 .xmas-lights span::before { /* the socket, on the wire */
   content: "";
   position: absolute;
   top: 6px;
-  left: 19px;
+  left: calc(50% - 3px);
   width: 6px;
   height: 5px;
   border-radius: 1px;
@@ -1745,7 +1748,7 @@ body.christmas::before {
   content: "";
   position: absolute;
   top: 10px;
-  left: 17.5px;
+  left: calc(50% - 4.5px);
   width: 9px;
   height: 14px;
   border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
@@ -1761,7 +1764,7 @@ body.christmas::before {
 .xmas-lights span:nth-child(3n)::after { animation-duration: 3.1s; animation-delay: -1.6s; }
 .xmas-lights span:nth-child(7n)::after { animation-duration: 1.3s; animation-delay: -0.4s; }
 /* Opacity only (the glow fades with the bulb): animating the glow itself
-   would repaint 64 shadows every frame. */
+   would repaint every bulb's glow every frame. */
 @keyframes twinkle-bulb {
   from { opacity: 1; }
   to { opacity: 0.35; }
