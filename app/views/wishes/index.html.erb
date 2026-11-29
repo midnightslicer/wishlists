@@ -7,6 +7,9 @@
     <h1>My list</h1>
     <p><%= pluralize(@wishes.size, "wish", plural: "wishes") %>, all in one place. Everyone in <%= current_space.name %> can see it.</p>
   </div>
+  <div class="header-actions">
+    <%= link_to new_wish_import_path, class: "btn" do %><%= icon_label(:upload, "Import") %><% end %>
+  </div>
 </div>
 
 <p class="secret-note"><%= icon(:eye_off) %>

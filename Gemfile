@@ -44,6 +44,9 @@ gem "thruster", require: false
 # Backup zips (Admin > Backup, the setup page's restore, bin/rails backup:*)
 gem "rubyzip", "~> 3.0", require: "zip"
 
+# Importing a wishlist from a spreadsheet (My list > Import)
+gem "csv", ">= 3.3"
+
 
 group :development, :test do
   # Opens sent mail in the browser during development [https://github.com/ryanb/letter_opener]

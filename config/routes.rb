@@ -27,7 +27,9 @@ Rails.application.routes.draw do
   # Everything below needs sign-in, and stays inside your own space.
   root to: "home#show"
 
-  # Your own list (index), which never shows what's been bought.
+  # Your own list (index), which never shows what's been bought, and adding
+  # to it from a spreadsheet.
+  resource :wish_import, only: [ :new, :create ], path: "wishes/import"
   resources :wishes, except: :show do
     patch :order, on: :collection, to: "wishes#reorder"
     # "I bought this" / "Never mind", on someone else's wish.

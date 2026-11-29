@@ -1,0 +1,51 @@
+<% content_for :title, "Import wishes" %>
+<div class="page-header">
+  <div>
+    <h1>Import wishes</h1>
+    <p>Got your list in a spreadsheet already? Save it as a CSV file and add it all at once.</p>
+  </div>
+</div>
+
+<div class="form-card">
+  <%= form_with url: wish_import_path, method: :post, multipart: true do |f| %>
+    <% if @import&.errors&.any? %>
+      <div class="flash-alert import-errors" role="alert">
+        <div>
+          <p>Nothing was added. Fix these and try again:</p>
+          <ul>
+            <% @import.errors.first(20).each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+            <% if @import.errors.size > 20 %>
+              <li>&hellip;and <%= pluralize(@import.errors.size - 20, "more row") %>.</li>
+            <% end %>
+          </ul>
+        </div>
+      </div>
+    <% end %>
+    <div class="form-field">
+      <%= f.label :file, "CSV file" %>
+      <%= f.file_field :file, accept: ".csv,text/csv", required: true %>
+      <small>In Excel, Numbers or Google Sheets: File &gt; Save As (or Download) &gt; CSV.</small>
+    </div>
+    <div class="form-actions">
+      <%= f.button type: "submit", class: "btn btn-primary" do %><%= icon_label(:plus, "Add them to my list") %><% end %>
+      <%= link_to "Never mind", wishes_path, class: "btn btn-quiet" %>
+    </div>
+  <% end %>
+</div>
+
+<h2>How to lay it out</h2>
+<p>One wish per row, with a header row on top. <strong>Name</strong> and <strong>Price</strong> are needed;
+  <strong>Link</strong> and <strong>Quantity</strong> are up to you (blank means one). Other columns are ignored.</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Name</th><th>Price</th><th>Link</th><th>Quantity</th></tr></thead>
+    <tbody>
+      <tr><td>Fuzzy slippers, size 9</td><td>25</td><td>amazon.com/slippers</td><td></td></tr>
+      <tr><td>Kite</td><td>$39.99</td><td></td><td>2</td></tr>
+    </tbody>
+  </table>
+</div>
+<p><small>If any row has a problem, nothing is added, and you'll see which rows to fix.
+  Up to <%= WishImport::MAX_ROWS %> wishes at a time.</small></p>

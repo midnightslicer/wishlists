@@ -469,6 +469,8 @@ blockquote {
 
 .flash-alert ul { margin: 0; padding-left: 1.125rem; }
 .flash-alert li { margin: 0.125rem 0; }
+.import-errors { margin-bottom: 1rem; }
+.import-errors p { margin: 0 0 0.375rem; }
 
 /* ---------- Toasts ----------
    Flashes float in the bottom corner (.overlay-stack) so they don't push

@@ -29,7 +29,11 @@ live updates.** Don't add them back without being asked.
 Pages that forms redirect back to (My list, someone's list, Shopping) declare
 `turbo_refreshes_with method: :morph, scroll: :preserve`, so buying or adding
 a wish patches the page in place instead of repainting it. That's an ordinary
-redirect, not a live update.
+redirect, not a live update. application.js also morphs the fresh page into
+a cached preview; its `keepPermanentElementsSingle` stops Turbo leaving a copy
+of each `data-turbo-permanent` element (the snow) behind on every such visit.
+My list > Import (`WishImport`, `WishImportsController`) adds wishes from a CSV
+to your own list, all rows or none, each checked through `Wish`.
 
 ## Running locally
 
