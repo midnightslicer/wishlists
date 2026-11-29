@@ -1,0 +1,33 @@
+<% content_for :title, "#{possessive(@person.display_name)} wishlist" %>
+<%# Anyone with the link sees this, signed in or not. It shows the list as
+    its owner sees it: nothing about what's been bought (never load
+    purchases here), and nothing else about them (no photo, birthday or
+    family). %>
+<div class="profile-header">
+  <%= person_avatar(@person, class: "profile-avatar", public: true) %>
+  <div class="profile-heading">
+    <h1><%= possessive(@person.display_name) %> wishlist</h1>
+    <div class="meta-line">
+      <span><%= pluralize(@wishes.size, "wish", plural: "wishes") %></span>
+    </div>
+  </div>
+</div>
+
+<% if @wishes.empty? %>
+  <div class="empty-state">
+    <span class="banner-icon"><%= icon(:gift) %></span>
+    <h2>Nothing here yet</h2>
+    <p><%= @person.display_name %> hasn't added any wishes.</p>
+  </div>
+<% else %>
+  <ul class="wish-list">
+    <% @wishes.each do |wish| %>
+      <li class="wish-card">
+        <div class="wish-main">
+          <h3 class="wish-name"><%= wish.name %></h3>
+          <%= render "wishes/meta", wish: wish %>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

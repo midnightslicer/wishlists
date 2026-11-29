@@ -67,6 +67,27 @@ class User < ApplicationRecord
     encrypted_password.present?
   end
 
+  # Sharing your list with anyone who has the link (SharedListsController).
+  # The link holds a random secret, never your id, so it can't be changed
+  # into someone else's; a new one cancels the old link.
+  SHARE_TOKEN = /\A[A-Za-z0-9_-]{22}\z/
+
+  def self.find_by_share_token(token)
+    find_by(share_token: token) if token.is_a?(String) && token.match?(SHARE_TOKEN)
+  end
+
+  def sharing_list?
+    share_token.present?
+  end
+
+  def share_list!
+    update_column(:share_token, SecureRandom.urlsafe_base64(16))
+  end
+
+  def stop_sharing_list!
+    update_column(:share_token, nil)
+  end
+
   # Ways left to sign in; used to stop someone removing their last one.
   def sign_in_methods_count
     (password_set? ? 1 : 0) + passkeys.count

@@ -18,10 +18,15 @@
 </p>
 
 <div class="wish-layout">
-  <section class="form-card add-wish" aria-labelledby="add-wish-title">
-    <h2 id="add-wish-title"><%= icon(:plus) %> Add a wish</h2>
-    <%= render "wishes/form", wish: @wish, submit: "Add to my list", autofocus: @wishes.empty? %>
-  </section>
+  <%# Beside the list on a wide screen; on a phone adding comes first and
+      sharing goes after the list. %>
+  <div class="wish-side">
+    <section class="form-card add-wish" aria-labelledby="add-wish-title">
+      <h2 id="add-wish-title"><%= icon(:plus) %> Add a wish</h2>
+      <%= render "wishes/form", wish: @wish, submit: "Add to my list", autofocus: @wishes.empty? %>
+    </section>
+    <%= render "wishes/share" %>
+  </div>
 
   <section aria-label="Your wishes">
     <% if @wishes.any? %>

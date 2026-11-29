@@ -1,0 +1,22 @@
+<%# My list: share it with anyone by link (ListSharesController). %>
+<section class="form-card share-list" aria-labelledby="share-list-title">
+  <h2 id="share-list-title"><%= icon(:link) %> Share your list</h2>
+  <% if current_user.sharing_list? %>
+    <p>Anyone with this link can see your list, without signing in. They can't see what's been bought, or anything else here.</p>
+    <div class="copy-field" data-controller="clipboard">
+      <input type="text" value="<%= shared_list_url(current_user.share_token) %>" readonly aria-label="Link to your list" data-clipboard-target="source">
+      <button type="button" class="btn" data-clipboard-target="button" data-action="clipboard#copy">Copy</button>
+    </div>
+    <div class="form-actions">
+      <%= button_to "Make a new link", list_share_path, class: "btn btn-quiet",
+                    form: { data: { turbo_confirm: "Make a new link? The old one stops working." } } %>
+      <%= button_to "Stop sharing", list_share_path, method: :delete, class: "btn btn-quiet",
+                    form: { data: { turbo_confirm: "Stop sharing your list? The link stops working." } } %>
+    </div>
+  <% else %>
+    <p>Get a link that shows your list to anyone outside <%= current_space.name %>, like friends or coworkers. It's view only and never shows what's been bought.</p>
+    <div class="form-actions">
+      <%= button_to list_share_path, class: "btn" do %><%= icon_label(:link, "Make a share link") %><% end %>
+    </div>
+  <% end %>
+</section>

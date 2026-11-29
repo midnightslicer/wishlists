@@ -1326,7 +1326,14 @@ a.nav-brand { color: var(--text); text-decoration: none; }
   gap: 1.5rem;
   align-items: start;
 }
-.add-wish { position: sticky; top: calc(56px + 1.5rem); max-width: none; }
+.wish-side { position: sticky; top: calc(56px + 1.5rem); display: grid; gap: 1rem; }
+.wish-side .form-card { max-width: none; }
+@media (max-height: 820px) { .wish-side { position: static; } } /* too tall to keep in view */
+.share-list h2 { display: flex; align-items: center; gap: 0.5rem; }
+.share-list p { color: var(--text-muted); font-size: 0.9375rem; }
+.share-list .form-actions { flex-wrap: wrap; }
+.share-list .form-actions form { display: contents; }
+.share-list .copy-field input { flex-basis: 8rem; min-width: 0; }
 .wish-layout .empty-state { padding: 2rem 1.25rem; }
 
 .wish-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
@@ -1667,7 +1674,8 @@ form[aria-busy="true"] .btn {
   .page-header .header-actions { width: 100%; }
   .page-header .header-actions .btn { flex: 1; }
   .wish-layout { grid-template-columns: 1fr; }
-  .add-wish { position: static; }
+  .wish-side { display: contents; }
+  .share-list { order: 1; }
   .wish-list { gap: 0.625rem; }
   .wish-card { flex-wrap: wrap; padding: 0.75rem 0.75rem 0.75rem 1rem; }
   .sort-handle { width: 2.25rem; } /* an easier target for a thumb */

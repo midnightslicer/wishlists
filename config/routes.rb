@@ -24,12 +24,17 @@ Rails.application.routes.draw do
   post "invitations/:token/join",            to: "invitations#join",            as: :join_invitation
   post "invitations/:token/passkey_options", to: "invitations#passkey_options", as: :invitation_passkey_options
 
+  # Someone's list for anyone with its secret link (no sign-in, view-only).
+  get "list/:token", to: "shared_lists#show", as: :shared_list
+
   # Everything below needs sign-in, and stays inside your own space.
   root to: "home#show"
 
   # Your own list (index), which never shows what's been bought, and adding
   # to it from a spreadsheet.
   resource :wish_import, only: [ :new, :create ], path: "wishes/import"
+  # Your list's public, view-only link: on, a new one, or off.
+  resource :list_share, only: [ :create, :destroy ], path: "wishes/share"
   resources :wishes, except: :show do
     patch :order, on: :collection, to: "wishes#reorder"
     # "I bought this" / "Never mind", on someone else's wish.

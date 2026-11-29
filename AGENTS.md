@@ -34,6 +34,11 @@ a cached preview; its `keepPermanentElementsSingle` stops Turbo leaving a copy
 of each `data-turbo-permanent` element (the snow) behind on every such visit.
 My list > Import (`WishImport`, `WishImportsController`) adds wishes from a CSV
 to your own list, all rows or none, each checked through `Wish`.
+Sharing a list (`ListSharesController` on My list, `SharedListsController` at
+`/list/:token`): opt-in, public and view-only. The link is a random
+`User#share_token`, never an id; a new one cancels the old. The page must
+never load purchases, and shows initials only (photos and wreaths need
+sign-in and name the id: `person_avatar(..., public: true)`).
 
 ## Running locally
 

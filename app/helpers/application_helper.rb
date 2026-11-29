@@ -62,12 +62,15 @@ module ApplicationHelper
   end
 
   # A person's disc: their photo, else initials, in their colour.
-  def person_avatar(user, class: nil)
+  # public: for a page anyone can open (a shared list): initials, not the
+  # photo, and no wreath, since both need sign-in and their links name the
+  # person's id.
+  def person_avatar(user, class: nil, public: false)
     css = [ "person-avatar", binding.local_variable_get(:class) ].compact.join(" ")
     style = "--user-color: #{user.color}; --user-fg: #{contrast_color(user.color)}"
     # Christmas mode: their own wreath round it (Wreath, WreathsController).
-    style += %(; --wreath: url("#{wreath_path(Wreath::VERSION, user.id, format: :svg)}")) if user.id && AppSettings.christmas_mode?
-    tag.span(avatar_content(user), class: css, "aria-hidden": "true", style: style)
+    style += %(; --wreath: url("#{wreath_path(Wreath::VERSION, user.id, format: :svg)}")) if user.id && !public && AppSettings.christmas_mode?
+    tag.span(public ? initials(user.display_name) : avatar_content(user), class: css, "aria-hidden": "true", style: style)
   end
 
   # "Birthday today!", "Birthday in 12 days", for the next month or so.
