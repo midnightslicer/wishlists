@@ -297,7 +297,9 @@ blockquote {
    theme_color), so the two read as one. Hidden above phone width. */
 .tab-bar { display: none; }
 @media (max-width: 719px) {
-  :root { --tab-bar-h: 3.25rem; }
+  /* Only when there is one: signed out (a shared list) there's no tab bar,
+     so the snow, toasts and page end don't leave room for it. */
+  :root:has(.tab-bar) { --tab-bar-h: 3.25rem; }
   .nav-links { display: none; }
   .tab-bar {
     position: fixed;
