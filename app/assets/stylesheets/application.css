@@ -1675,10 +1675,33 @@ form[aria-busy="true"] .btn {
   .wish-layout { grid-template-columns: 1fr; }
   .wish-side { display: contents; }
   .share-list { order: 1; }
-  .wish-list { gap: 0.625rem; }
-  .wish-card { flex-wrap: wrap; padding: 0.75rem 0.75rem 0.75rem 1rem; }
+  .wish-list { gap: 0.5rem; }
+  .wish-card { flex-wrap: wrap; padding: 0.625rem 0.625rem 0.625rem 1rem; }
   .sort-handle { width: 2.25rem; } /* an easier target for a thumb */
   .wish-actions { width: 100%; justify-content: flex-start; }
+  /* Other people's wishes (their list, Shopping): the name gets the full
+     width, and the buttons sit to the right of the price and status chips
+     rather than on a row of their own, so more cards fit on a screen. */
+  .wish-list:not(.is-own) .wish-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem 0.5rem;
+  }
+  .wish-list:not(.is-own) .wish-main { display: contents; }
+  .wish-list:not(.is-own) .wish-name { grid-column: 1 / -1; grid-row: 1; }
+  .wish-list:not(.is-own) .wish-meta { grid-column: 1; grid-row: 2; }
+  .wish-list:not(.is-own) .wish-status { grid-column: 1; grid-row: 3; }
+  .wish-list:not(.is-own) .wish-actions {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    align-self: end;
+    width: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+  }
+  .wish-list:not(.is-own) .wish-actions .btn { padding-inline: 0.625rem; }
+  .wish-status .status-chip { padding: 0.125rem 0.5rem; font-size: 0.75rem; }
   /* My own list only has two icon buttons: they fit beside the name, so each
      card stays one row instead of growing a second one for the buttons. */
   .wish-list.is-own .wish-card { flex-wrap: nowrap; gap: 0.5rem; }
