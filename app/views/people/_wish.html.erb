@@ -1,12 +1,14 @@
-<%# Someone else's wish as a buyer sees it: who's bought it, and "I bought
-    this" / "Never mind", and "Someone else bought it" to mark a gift as
-    another person's ("Nana bought this"). Never render this for the wish's
-    owner (WishStatus refuses to be built for them). Locals: status
-    (WishStatus); @members is everyone in the space. %>
+<%# Someone else's wish as a buyer sees it: who's bought it, "Bought" (a
+    popover: you, someone else in the space, or a typed name like "Nana")
+    and "Never mind". Never render this for the wish's owner (WishStatus
+    refuses to be built for them). Locals: status (WishStatus), scope
+    (optional, keeps popover ids apart when a wish is on a page twice);
+    @members is everyone in the space. %>
 <% wish = status.wish
    mine = status.mine
    marked = status.purchases.select { |purchase| purchase.recorded_by_id == current_user.id && purchase.user_id != current_user.id }
-   givers = Array(@members).reject { |person| person.id == current_user.id || person.id == wish.user_id } %>
+   givers = Array(@members).reject { |person| person.id == current_user.id || person.id == wish.user_id }
+   ids = [ local_assigns[:scope], dom_id(wish) ].compact.join("_") %>
 <li class="wish-card <%= 'is-bought' if status.all_bought? && !mine %> <%= 'is-mine' if mine %> <%= 'is-removed' unless wish.listed? %>" id="<%= dom_id(wish) %>">
   <div class="wish-main">
     <h3 class="wish-name"><%= wish.name %></h3>
@@ -17,10 +19,10 @@
       <% end %>
       <% others = status.purchases.reject { |purchase| purchase == mine } %>
       <% if others.any? %>
-        <span class="status-chip status-planned"><%= icon(:gift) %>Bought by <%= others.map { |purchase| purchase.quantity > 1 ? "#{purchase.user.display_name} (#{purchase.quantity})" : purchase.user.display_name }.to_sentence %></span>
+        <span class="status-chip status-planned"><%= icon(:gift) %>Bought by <%= others.map { |purchase| purchase.quantity > 1 ? "#{purchase.buyer_display_name} (#{purchase.quantity})" : purchase.buyer_display_name }.to_sentence %></span>
       <% end %>
       <% if marked.any? %>
-        <span class="status-chip status-planned"><%= icon(:pencil) %>You marked it for <%= marked.map { |purchase| purchase.user.display_name }.to_sentence %></span>
+        <span class="status-chip status-planned"><%= icon(:pencil) %>You marked it for <%= marked.map(&:buyer_display_name).to_sentence %></span>
       <% end %>
       <% if wish.quantity > 1 && status.bought.positive? && wish.listed? %>
         <span class="status-chip <%= status.all_bought? ? 'status-completed' : 'status-in_progress' %>"><%= status.all_bought? ? "All #{wish.quantity} bought" : "#{status.remaining} of #{wish.quantity} still to get" %></span>
@@ -28,7 +30,7 @@
       <% if !wish.listed? %>
         <span class="status-chip status-undone"><%= icon(:alert_circle) %>Taken off <%= possessive(wish.user.display_name) %> list</span>
       <% elsif mine&.wish_changed_since? %>
-        <% popover_id = "changes_#{dom_id(wish)}" %>
+        <% popover_id = "changes_#{ids}" %>
         <button type="button" class="status-chip status-in_progress changed-chip" popovertarget="<%= popover_id %>"
                 aria-label="Changed since you bought it: see what changed">
           <%= icon(:pencil) %>Changed since you bought it<%= icon(:chevron_down) %>
@@ -38,37 +40,45 @@
     </div>
   </div>
   <div class="wish-actions">
-    <% if wish.listed? && status.max_for_viewer > (mine&.quantity || 0) %>
-      <%= form_with url: wish_purchase_path(wish), method: :post, class: "buy-form" do |f| %>
-        <% max = status.max_for_viewer %>
-        <% if max > 1 %>
-          <%= f.label :quantity, "How many?", class: "visually-hidden", for: "quantity_#{wish.id}" %>
-          <%= f.select :quantity, (1..max).to_a, { selected: mine ? mine.quantity + 1 : 1 }, id: "quantity_#{wish.id}", class: "qty-select",
-                       "aria-label": "How many of #{wish.name}" %>
+    <% if wish.listed? && status.remaining.positive? %>
+      <% buy_id = "buy_#{ids}" %>
+      <button type="button" class="btn <%= mine ? '' : 'btn-primary' %> btn-small" popovertarget="<%= buy_id %>"><%= icon_label(:gift, "Bought") %></button>
+      <div class="buy-popover" id="<%= buy_id %>" popover role="dialog" aria-labelledby="<%= buy_id %>_title"
+           data-controller="buyer-choice" data-action="turbo:submit-end->buyer-choice#closeOnSuccess">
+        <h3 id="<%= buy_id %>_title"><%= icon(:gift) %>Who bought <%= wish.name %>?</h3>
+        <%= form_with url: wish_purchase_path(wish), method: :post do |f| %>
+          <fieldset class="buyer-choices">
+            <legend class="visually-hidden">Who bought it</legend>
+            <label class="buyer-choice"><%= radio_button_tag :buyer, "me", true, id: "#{buy_id}_me" %> Me</label>
+            <% givers.each do |person| %>
+              <label class="buyer-choice"><%= radio_button_tag :buyer, person.id, false, id: "#{buy_id}_#{person.id}" %> <%= person.display_name %></label>
+            <% end %>
+            <label class="buyer-choice buyer-choice-name">
+              <%= radio_button_tag :buyer, "name", false, id: "#{buy_id}_name", data: { buyer_choice_target: "nameChoice" } %>
+              <span class="visually-hidden">Someone else, named</span>
+              <%= text_field_tag :buyer_name, nil, id: "#{buy_id}_buyer_name", placeholder: "Someone else: type a name", maxlength: 60,
+                                 autocomplete: "off", data: { action: "focus->buyer-choice#pickName input->buyer-choice#pickName" } %>
+            </label>
+          </fieldset>
+          <% if status.remaining > 1 %>
+            <div class="form-row buy-quantity">
+              <%= label_tag "#{buy_id}_quantity", "How many?" %>
+              <%= select_tag :quantity, options_for_select((1..status.remaining).to_a, 1), id: "#{buy_id}_quantity", class: "qty-select" %>
+            </div>
+          <% end %>
+          <p class="buy-popover-hint">Anyone but you: it counts toward their shopping, not yours.</p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-quiet btn-small" popovertarget="<%= buy_id %>" popovertargetaction="hide">Never mind</button>
+            <%= button_tag type: "submit", class: "btn btn-primary btn-small" do %><%= icon_label(:check, "Mark it bought") %><% end %>
+          </div>
         <% end %>
-        <%= f.button type: "submit", class: "btn #{mine ? '' : 'btn-primary'} btn-small" do %><%= icon_label(:gift, mine ? "Change how many" : "I bought this") %><% end %>
-      <% end %>
+      </div>
     <% end %>
     <% if mine %>
       <%= button_to wish_purchase_path(wish), method: :delete, class: "btn btn-quiet btn-small" do %><%= icon_label(:undo, "Never mind") %><% end %>
     <% end %>
     <% marked.each do |purchase| %>
-      <%= button_to wish_purchase_path(wish), method: :delete, params: { buyer_id: purchase.user_id }, class: "btn btn-quiet btn-small" do %><%= icon_label(:undo, "Never mind #{possessive(purchase.user.display_name)}") %><% end %>
-    <% end %>
-    <% if wish.listed? && status.remaining.positive? && givers.any? %>
-      <details class="bought-by-other">
-        <summary class="btn btn-quiet btn-small"><%= icon_label(:users, "Someone else bought it") %></summary>
-        <%= form_with url: wish_purchase_path(wish), method: :post, class: "buy-form" do |f| %>
-          <%= f.select :buyer_id, givers.map { |person| [ person.display_name, person.id ] }, {}, id: "buyer_#{wish.id}", class: "qty-select",
-                       "aria-label": "Who bought #{wish.name}" %>
-          <% if status.remaining > 1 %>
-            <%= f.select :quantity, (1..status.remaining).to_a, {}, id: "other_quantity_#{wish.id}", class: "qty-select",
-                         "aria-label": "How many of #{wish.name} they got" %>
-          <% end %>
-          <%= f.button type: "submit", class: "btn btn-small" do %><%= icon_label(:check, "Mark it bought") %><% end %>
-        <% end %>
-        <p class="bought-by-other-hint">It counts toward their shopping, not yours.</p>
-      </details>
+      <%= button_to wish_purchase_path(wish), method: :delete, params: { purchase_id: purchase.id }, class: "btn btn-quiet btn-small" do %><%= icon_label(:undo, "Never mind #{possessive(purchase.buyer_display_name)}") %><% end %>
     <% end %>
   </div>
 </li>

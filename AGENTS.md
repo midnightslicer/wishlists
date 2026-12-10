@@ -8,12 +8,16 @@ Guide for AI assistants and humans working in this repo.
 own Devise account; accounts join **only via invitation** (no open signup).
 Everyone keeps one list of wishes (name and price required; link optional;
 quantity defaults to 1). Anyone else in the same **space** can mark a wish
-bought ("I bought this" / "Never mind"), and that is shown to everyone in the
+bought ("Bought" / "Never mind"), and that is shown to everyone in the
 space **except the wish's owner**. A space is one family; everyone belongs to
 exactly one. An admin can make spaces for other families.
 
-Sign-in: passwords, passkeys (WebAuthn), and optional TOTP two-step
-verification. Deploy: Docker + Kamal.
+Sign-in, first-run setup and invitation links come from the
+[Hearth Auth](https://github.com/midnightslicer/hearth-auth) gem: the
+sign-in page offers a passkey, an emailed sign-in link or a password, with
+optional TOTP two-step verification. Change sign-in there, not here; this
+app keeps only its own parts (see "Sign-in (Hearth Auth)" below). Deploy:
+Docker + Kamal.
 
 Stack: Rails 8.1, propshaft (raw CSS, no CSS framework), esbuild via
 jsbundling (`npm run build`), SQLite at `storage/production.sqlite3`, Puma
@@ -22,7 +26,7 @@ limits, letter_opener in dev, SMTP from Settings (or `SMTP_*` env) in
 production.
 
 This app was started from `../whereabouts` and keeps its design language and
-technical decisions (minimal gems, hand-rolled WebAuthn/TOTP, tokens-only
+technical decisions (minimal gems, Hearth Auth for sign-in, tokens-only
 theming, setup code, backups), minus what a wishlist doesn't need: **no PWA
 (no manifest or service worker), no push notifications, no Action Cable /
 live updates.** Don't add them back without being asked.
@@ -47,17 +51,21 @@ bin/rails db:prepare        # create/migrate the database
 bin/dev                     # npm run build --watch + rails server
 ```
 
-First visit redirects to `/setup`: one page that names the first space (the
-admin's family) and creates the first admin (also an organizer of that
-space). Outside development it first asks for a setup code printed in the
-server log at boot (`bin/rails setup:code` prints it again). The setup page
-can instead restore a backup zip.
+First visit redirects to `/setup` (Hearth Auth's `SetupGate`): one page
+that names the first space (the admin's family) and creates the first admin
+(also an organizer of that space). Outside development it first asks for a
+setup code printed in the server log at boot (`bin/rails setup:code` prints
+it again). The setup page can instead restore a backup zip.
+
+Email works in development: letter_opener opens each message, and sign-in
+links are offered there even without SMTP. Seeded people sign in with the
+password `wishlists-dev-123`.
 
 ## Where things live
 
 - `app/models/`:
   - `Space` (a family: `users`, `invitations`).
-  - `User` (Devise + `space_id`, `display_name`, `color`, `birthday`,
+  - `User` (`HearthAuth::Authenticatable` (Devise, passkeys, two-step) + `space_id`, `display_name`, `color`, `birthday`,
     `admin` (whole server), `organizer` (invites into their own space),
     TOTP fields, `webauthn_id`, `session_token`: see Security model; photo via
     `small_photo :avatar`). `listed_wishes` is their list in order.
@@ -72,24 +80,36 @@ can instead restore a backup zip.
     list only. `Wish.listed` is what the owner's list shows.
   - `Purchase` (one row per buyer per wish, with `quantity` and `seen_*`
     copies of the wish as it was when bought, for "what changed"; validates not
-    your own wish and same space). `user` is who bought it; `recorded_by` is
-    set when someone marked it for them ("Someone else bought it", for a
-    grandparent not using the app). It's the buyer's: on their Shopping and
-    in their total, not the marker's, who sees it in a separate "You marked
-    for someone else" section and can take it back (`DELETE` with
-    `buyer_id`, only purchases they recorded).
+    your own wish and same space). The buyer is `user` (an account) or just
+    `buyer_name`, typed in for someone without one ("Nana"; `user_id` is
+    then nil: use `buyer_display_name`). "Bought" opens a popover (Me /
+    anyone else in the space / a typed name; `buyer_choice_controller.js`)
+    and adds that many to what the buyer has. For anyone but you,
+    `recorded_by` is you: it's not on your Shopping or in your total, but in a
+    separate "You marked for someone else" section, and you can take it back
+    (`DELETE` with `purchase_id`, only purchases you recorded).
   - `WishStatus` (a buyer's view of one wish: bought, remaining, `mine`,
     `max_for_viewer`). It **raises if built for the wish's owner**.
-  - `Invitation` (SHA-256 token digest, 7-day expiry, optional email (not one
-    that already has an account), `organizer` flag, atomic `accept!`),
-    `Passkey`, `Setting` (encrypted key/value, cached per request in
+  - `Invitation` (`HearthAuth::Invitable` with `invitation_group :space`:
+    SHA-256 token digest, 7-day expiry, atomic `accept!`; optional email (not
+    one that already has an account), `organizer` flag), `Setting` (encrypted key/value, cached per request in
     `Current`), `AppSettings` (app name/URL, Christmas mode (admin-only switch: `body.christmas` gets the icon pattern, avatar wreaths (everyone their own: `Wreath` draws one from the user id, `WreathsController` serves it at `/wreaths/:version/:id.svg`, `person_avatar` sets `--wreath`), nav lights, and snow that piles up; art in `app/assets/images/christmas`), SMTP, setup code; Setting then
     ENV), `ColorTheme` (OKLCH: a person's colour as accent tokens),
     `ProfileUpdate`, `Backup` (see Backups).
-- `lib/`: dependency-free security code with its own tests in `test/lib`:
-  `Totp` (RFC 6238), `QrCode` (inline SVG for the 2FA setup page), and
-  `WebAuthn::RelyingParty`/`Cbor`/`CoseKey` (passkey ceremonies on OpenSSL).
-  There are no auth gems beyond Devise; keep it that way.
+- Sign-in (Hearth Auth): the gem has the sign-in pages, passkeys
+  (`Passkey`, `HearthAuth::WebAuthn`), two-step (`HearthAuth::Totp`, QR
+  codes), password reset, emailed sign-in links, the setup and invitation
+  pages and the account page's security sections. This app keeps:
+  - `SetupController` and `InvitationsController`, subclasses of the gem's
+    that make the first space, put new people in the invitation's space
+    (`accept_signed_in? = false`: an account can't move spaces) and restore
+    backups;
+  - its parts of the gem's pages in `app/views/hearth_auth/` (the space
+    name and restore card on setup, the colour picker on sign-up, the
+    invitation intro, the "already signed in" page, the invitation email);
+  - `config/initializers/hearth_auth.rb` (app name, email, sign-up fields)
+    and `config/locales/hearth_auth.en.yml` (the words Wishlists says
+    differently).
 - Controllers:
   - `HomeController` (`/`): a card per person. Your own card counts wishes
     only; other people's also count what's still up for grabs.
@@ -104,31 +124,29 @@ can instead restore a backup zip.
     `Wish#position` is the owner's order; buyers see it too.
   - `PeopleController#show` (`/people/:id`): someone else's list in your
     space (your own redirects to `/wishes`; another space's is a 404).
-  - `PurchasesController`: `POST/DELETE /wishes/:wish_id/purchase` (the
-    quantity posted is your total for that wish) and `GET /shopping` (what
+  - `PurchasesController`: `POST/DELETE /wishes/:wish_id/purchase` (`buyer`, `buyer_name`,
+    and how many more they got) and `GET /shopping` (what
     you've bought, under a row of links to everyone else's list).
     `set_wish` only finds wishes in your space that aren't yours.
   - `SpaceInvitationsController` (`/space/invitations`, organizers and
     admins, always `current_space`): the invite form with "Waiting to join"
     under it. Organizers reach it from "Invite someone" on Everyone. There's
     no page listing the space's members: Everyone is that.
-  - `InvitationsController` (public join flow; a signed-in person is told to
-    sign out instead, since an account can't move spaces), `SetupController`,
-    `Users::*` (Devise sessions with the two-step check, passkey sign-in,
-    rate-limited resets), `Account::*` (profile, password, passkeys, 2FA,
-    recovery codes), `Admin::*` (spaces, invitations into any space, users and
+  - `InvitationsController` and `SetupController` (see Sign-in above),
+    `Account::*` (profile; the security sections are the gem's),
+    `Admin::*` (spaces, invitations into any space, users and
     roles, settings, backup: `BackupsController#restore` restores over
     everything, behind a typed `RESTORE`, a `data-turbo-confirm` and a rate
     limit, then signs the admin out).
-  - `concerns/account_signup.rb` (passkey-or-password sign-up for setup and
-    invitations), `concerns/sends_invitations.rb` (make/re-send links and
-    email them, for organizers and admins).
+  - `HearthAuth::SendsInvitations` (from the gem) makes and re-sends links
+    and emails them, for organizers and admins.
 - `config/initializers/mailer.rb` + `app/mailers/app_mail_delivery.rb`: SMTP
   is read at send time (`:app_smtp` delivery method), so settings changes
   apply without a restart; email links use `AppSettings.url_options`. The
   settings page never renders the saved SMTP password. Email is only sent
-  for invitations, password resets (Devise, `deliver_later`) and the admin's
-  test email. **Never email anyone about a purchase.**
+  for invitations, sign-in links, password resets (Devise, `deliver_later`)
+  and the admin's test email. Sign-in links and resets only ever go to
+  addresses with an account. **Never email anyone about a purchase.**
 - `app/assets/stylesheets/application.css`: all styling. The class vocabulary
   is the contract with the views; reuse it rather than inventing classes:
   - shell: `nav`/`nav-inner`/`nav-brand`/`nav-links`/`nav-user`, the account
@@ -156,9 +174,7 @@ can instead restore a backup zip.
     `empty-state`, `empty-hint`, `section-title`, `table-wrap`,
     `table-actions`, `admin-tabs`, backups (`restore-card` on the setup
     page, `backup-notes`, `restore-over`: Admin > Backup's stacked
-    `danger-zone` with a `flash-alert` warning), `account-section`,
-    passkey and 2FA classes (`passkey-*`, `qr-*`, `recovery-codes`,
-    `code-input`), photo picker (`avatar-picker`, `crop-dialog`).
+    `danger-zone` with a `flash-alert` warning), `account-section`, photo picker (`avatar-picker`, `crop-dialog`).
   `button_to` renders a `<form>`; inside a flex row the wrapping form is set
   to `display: contents` (add new action rows to that selector list).
 - **Theming is tokens only.** Every colour a component uses comes from a
@@ -206,7 +222,7 @@ either way). In practice:
   form. Accounts come from invitations, the setup page (first admin only), or
   a restored backup (onto a server with no accounts, or by an admin over
   everything from Admin > Backup).
-- Fun, plain language: "Never mind" (not Cancel), "I bought this", "Take it
+- Fun, plain language: "Never mind" (not Cancel), "Bought", "Take it
   off my list", "Up for grabs". Say what will happen.
 - **Never interpolate user text into HTML strings**; build markup with
   `tag`/`content_tag` or partials.
@@ -216,9 +232,10 @@ either way). In practice:
 ## Security model
 
 - Open without sign-in, on purpose: `/up`; `/setup` (first run only, behind
-  the setup code outside development); Devise sign-in/out and password reset
-  (rate limited; no sign-up route); `/users/two_factor` (only with a pending
-  password step); passkey sign-in; `/invitations/:token`. Everything else,
+  the setup code outside development); Hearth Auth's sign-in pages, emailed
+  sign-in links and password reset (rate limited; no sign-up route);
+  `/users/two_factor` (only with a pending password step); passkey sign-in;
+  `/invitations/:token`. Everything else,
   Active Storage included, needs sign-in. Pages send `noindex` and
   `robots.txt` disallows everything; `<meta name=referrer content=same-origin>`
   keeps shop links from learning where they were clicked (and wish links add
@@ -234,10 +251,13 @@ either way). In practice:
 - Sessions: `User#authenticatable_salt` adds `session_token` to the password
   salt, so `sign_out_everywhere!` ends every session and remembered device.
   Admin "Reset sign-in" (`reset_sign_in_security!`) calls it.
-- **Two-factor must not be bypassable.** `Users::SessionsController#create`
-  skips `set_current_context`: Devise enables params authentication for that
-  action, so an early `current_user` call would sign the person in before the
-  TOTP check. Don't add `current_user` lookups to filters that run there.
+- **Two-factor must not be bypassable.** Hearth Auth's password sign-in
+  skips `set_current_context` (`config.skip_before_password_sign_in`,
+  which defaults to `[:set_current_context]`): Devise enables params
+  authentication for that action, so an early `current_user` call would
+  sign the person in before the TOTP check. Any new filter that calls
+  `current_user` goes in that list (set it in
+  `config/initializers/hearth_auth.rb`).
 - Rate limits live in Solid Cache in production.
 - Photos are signed blob links that also need sign-in; direct uploads are
   closed (`config/initializers/active_storage.rb`). They're shrunk and
@@ -289,11 +309,12 @@ bin/ci                      # rubocop, bundler-audit, npm audit, brakeman, tests
 docker compose up --build   # smoke: setup page on localhost:3000, code in the logs
 ```
 
-Tests live in `test/models`, `test/integration` and `test/lib`. Fixtures: two
+Tests live in `test/models`, `test/integration` and `test/mailers`. Fixtures: two
 spaces (`smiths`, `garcias`), `admin`/`member`/`sarah` in the Smiths and
 `outsider` (an organizer) in the Garcias; `member` owns `slippers` and
-`socks` (3 wanted, Sarah bought 1). `test/support/fake_authenticator.rb` is a
+`socks` (3 wanted, Sarah bought 1). Hearth Auth's test helpers (`HearthAuth::Test::FakeAuthenticator`, a
 software passkey that signs real WebAuthn responses; `register_passkey` /
-`sign_in_with_passkey` drive the endpoints with it.
+`sign_in_with_passkey`) drive the endpoints with it. The gem tests its own
+sign-in code; tests here cover this app's hooks and pages.
 `test/integration/backup_test.rb` runs without transactions (a restore
 replaces the whole database).

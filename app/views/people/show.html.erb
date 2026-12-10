@@ -1,5 +1,5 @@
 <% content_for :title, "#{possessive(@person.display_name)} list" %>
-<%# "I bought this" / "Never mind" redirect back here: Turbo morphs in what
+<%# "Bought" / "Never mind" redirect back here: Turbo morphs in what
     changed and keeps the scroll, rather than repainting the page. %>
 <% turbo_refreshes_with method: :morph, scroll: :preserve %>
 <div class="profile-header">

@@ -53,7 +53,7 @@ class WishlistFlowTest < ActionDispatch::IntegrationTest
     assert_select "#{wish_card(socks)} .wish-status", text: /Bought by Sarah/
     assert_select "#{wish_card(socks)} .wish-status", text: /1 of 3 still to get/
 
-    post wish_purchase_path(socks), params: { quantity: 2 }
+    post wish_purchase_path(socks), params: { quantity: 1 } # one more: Bought adds to what you have
     assert_equal 2, socks.purchases.find_by(user: users(:admin)).quantity
 
     get person_path(@member)

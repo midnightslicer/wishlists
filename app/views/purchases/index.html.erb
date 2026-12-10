@@ -1,5 +1,5 @@
 <% content_for :title, "Shopping" %>
-<%# "I bought this" / "Never mind" redirect back here: Turbo morphs in what
+<%# "Bought" / "Never mind" redirect back here: Turbo morphs in what
     changed and keeps the scroll, rather than repainting the page. %>
 <% turbo_refreshes_with method: :morph, scroll: :preserve %>
 <div class="page-header">
@@ -38,7 +38,7 @@
   <div class="empty-state">
     <span class="banner-icon"><%= icon(:shopping_bag) %></span>
     <h2>Nothing bought yet</h2>
-    <p>When you tap <strong>I bought this</strong> on someone's list, it shows up here so you can keep track.</p>
+    <p>When you tap <strong>Bought</strong> on someone's list, it shows up here so you can keep track.</p>
   </div>
 <% else %>
   <% @groups.each do |person, purchases| %>
@@ -63,18 +63,19 @@
   <section class="shopping-for-others">
     <h2 class="section-title"><%= icon(:users) %>You marked for someone else</h2>
     <p class="page-intro">These are on their shopping, not yours, and aren't in your total.</p>
-    <% @recorded_groups.each do |buyer, purchases| %>
+    <% @recorded_groups.each do |purchases| %>
+      <% buyer = purchases.first %>
       <section class="shopping-group">
         <h3 class="shopping-person">
-          <%= person_avatar(buyer) %>
-          <span><%= possessive(buyer.display_name) %> shopping</span>
+          <% if buyer.user %><%= person_avatar(buyer.user) %><% else %><span class="person-avatar named-buyer"><%= icon(:user) %></span><% end %>
+          <span><%= possessive(buyer.buyer_display_name) %> shopping</span>
           <span class="shopping-subtotal"><%= money(purchases.sum { |purchase| purchase.wish.price_cents * purchase.quantity }) %></span>
         </h3>
         <% purchases.group_by { |purchase| purchase.wish.user }.sort_by { |person, _| person.display_name.downcase }.each do |person, for_person| %>
           <p class="shopping-for"><%= link_to "For #{person.display_name}", person_path(person) %></p>
           <ul class="wish-list">
             <% for_person.sort_by { |purchase| purchase.wish.name.downcase }.each do |purchase| %>
-              <%= render "people/wish", status: WishStatus.new(purchase.wish, viewer: current_user) %>
+              <%= render "people/wish", status: WishStatus.new(purchase.wish, viewer: current_user), scope: "marked" %>
             <% end %>
           </ul>
         <% end %>

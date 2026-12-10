@@ -1,19 +1,23 @@
-# "I bought this": someone in the wish owner's space has bought (some of)
+# "Bought": someone in the wish owner's space has bought (some of)
 # it. Shown to everyone in the space but the owner, so nobody buys the same
 # gift twice and the owner still gets a surprise.
 #
-# `user` is who bought it: it's on their shopping list and in their total.
-# Usually that's whoever tapped "I bought this", but someone can mark a gift
-# for another person in the space ("Nana bought this", for a grandparent
-# who doesn't use the app); then `recorded_by` is who marked it, and they
-# can take it back.
+# Who bought it is either `user` (someone with an account: it's on their
+# shopping and in their total) or just `buyer_name`, typed in for someone
+# without one ("Nana"). Usually it's whoever tapped "Bought", but anyone can
+# mark a gift for someone else; then `recorded_by` is who marked it, it
+# stays out of their own total, and they can take it back.
 class Purchase < ApplicationRecord
   belongs_to :wish
-  belongs_to :user
+  belongs_to :user, optional: true
   belongs_to :recorded_by, class_name: "User", optional: true
 
+  normalizes :buyer_name, with: ->(name) { name.squish.presence }
+
   validates :quantity, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: Wish::MAX_QUANTITY }
-  validates :wish_id, uniqueness: { scope: :user_id }
+  validates :wish_id, uniqueness: { scope: :user_id }, if: :user_id
+  validates :buyer_name, length: { maximum: 60 }
+  validate :one_buyer
   validate :not_your_own_wish
   validate :same_space
   validate :recorder_fits
@@ -48,6 +52,11 @@ class Purchase < ApplicationRecord
     recorded_by_id.present? && recorded_by_id != user_id
   end
 
+  # "Sarah", or the typed name.
+  def buyer_display_name
+    user&.display_name || buyer_name
+  end
+
   private
 
   def remember_wish
@@ -65,6 +74,16 @@ class Purchase < ApplicationRecord
 
   def same_space
     errors.add(:base, "That wish isn't in your space.") if wish && user && wish.user.space_id != user.space_id
+  end
+
+  # An account or a typed name, never both; a typed name has to come from
+  # someone (they're the one who can take it back).
+  def one_buyer
+    if user_id.nil? == buyer_name.nil?
+      errors.add(:base, "Say who bought it.")
+    elsif buyer_name && !recorded_by
+      errors.add(:base, "Say who bought it.")
+    end
   end
 
   # Whoever marks it for someone else is a buyer too: in the space, and not

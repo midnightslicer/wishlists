@@ -1,7 +1,7 @@
-# "I bought this" and "Never mind", on someone else's wish, plus your
-# shopping list of everything you've bought. You can also mark a gift as
-# bought by someone else in the space ("Nana bought this", for someone who
-# doesn't use the app): it's theirs, on their shopping, not yours.
+# "Bought" and "Never mind", on someone else's wish, plus your shopping
+# list of everything you've bought. "Bought" can be for you, someone else in
+# the space, or a name you type ("Nana", who doesn't use the app): anyone
+# but you, it's theirs, not on your shopping or in your total.
 class PurchasesController < ApplicationController
   before_action :authenticate_user!
   before_action :set_wish, except: :index
@@ -16,10 +16,12 @@ class PurchasesController < ApplicationController
     @total_cents = purchases.sum { |purchase| purchase.wish.price_cents * purchase.quantity }
     # What you marked as other people's, by buyer: kept apart from your own
     # total. recorded_by can't own the wish (Purchase), so never yours.
-    recorded = current_user.purchases_recorded.where.not(user_id: current_user.id)
-                           .includes(:user, wish: [ { user: { avatar_attachment: :blob } }, { purchases: :user } ]).to_a
-    recorded.select! { |purchase| purchase.wish.user.space_id == current_space.id && purchase.user.space_id == current_space.id }
-    @recorded_groups = recorded.group_by(&:user).sort_by { |person, _| person.display_name.downcase }
+    recorded = current_user.purchases_recorded.where(user_id: nil).or(current_user.purchases_recorded.where.not(user_id: current_user.id))
+                           .includes(user: { avatar_attachment: :blob }, wish: [ { user: { avatar_attachment: :blob } }, { purchases: :user } ]).to_a
+    recorded.select! { |purchase| purchase.wish.user.space_id == current_space.id && (purchase.user.nil? || purchase.user.space_id == current_space.id) }
+    # One group per buyer: an account, or a typed name (any case).
+    @recorded_groups = recorded.group_by { |purchase| purchase.user || purchase.buyer_name.downcase }
+                               .values.sort_by { |purchases| purchases.first.buyer_display_name.downcase }
     # Everyone else's list, one tap away.
     @members = current_space.members_by_name.with_attached_avatar.to_a
     @others = @members.reject { |person| person.id == current_user.id }
@@ -27,10 +29,13 @@ class PurchasesController < ApplicationController
     @open_counts = current_space.open_wish_counts(viewer: current_user)
   end
 
-  # POST /wishes/:wish_id/purchase: buy (or change how many you bought).
+  # POST /wishes/:wish_id/purchase: "Bought". `buyer` is "me" (the
+  # default), the id of someone else in your space, or "name" with
+  # `buyer_name` typed in ("Nana"). `quantity` is how many they got, added to
+  # what they already have down.
   def create
     quantity = params[:quantity].presence&.to_i || 1
-    return create_for_someone_else(quantity) if params[:buyer_id].present? && params[:buyer_id].to_s != current_user.id.to_s
+    buyer = chosen_buyer or return not_found
 
     # Counting what's left and saving happen in one transaction. SQLite's
     # transactions here are IMMEDIATE (they take the write lock at BEGIN), so
@@ -38,27 +43,29 @@ class PurchasesController < ApplicationController
     # other, and the second is told it's gone rather than both getting it.
     alert = Purchase.transaction do
       status = WishStatus.new(@wish, viewer: current_user) # purchases load inside the lock
-      next already_bought_message(status) if quantity > status.max_for_viewer
+      next "Type who bought it." if buyer.user.nil? && buyer.name.nil?
+      next "Pick how many." if quantity < 1
+      next already_bought_message(status) if quantity > status.remaining
 
-      purchase = status.mine || @wish.purchases.new(user: current_user)
-      purchase.quantity = quantity
+      purchase = purchase_for(buyer)
+      purchase.quantity = (purchase.new_record? ? 0 : purchase.quantity) + quantity
       purchase.save ? nil : purchase.errors.full_messages.to_sentence
     end
 
     if alert
       redirect_back_or_to person_path(@wish.user), alert: alert
     else
-      redirect_back_or_to person_path(@wish.user), notice: bought_message(quantity)
+      redirect_back_or_to person_path(@wish.user), notice: bought_message(buyer, quantity)
     end
   rescue ActiveRecord::RecordNotUnique # a double tap: the first one counted
-    redirect_back_or_to person_path(@wish.user), notice: bought_message(quantity)
+    redirect_back_or_to person_path(@wish.user), notice: bought_message(buyer, quantity)
   end
 
-  # DELETE /wishes/:wish_id/purchase: "Never mind". With buyer_id, takes
+  # DELETE /wishes/:wish_id/purchase: "Never mind". With purchase_id, takes
   # back one you marked for someone else (only one you marked).
   def destroy
-    purchase = if params[:buyer_id].present?
-      @wish.purchases.find_by(user_id: params[:buyer_id], recorded_by: current_user)
+    purchase = if params[:purchase_id].present?
+      @wish.purchases.find_by(id: params[:purchase_id], recorded_by: current_user)
     else
       @wish.purchases.find_by(user: current_user)
     end
@@ -71,32 +78,34 @@ class PurchasesController < ApplicationController
 
   private
 
-  # "Nana bought this": adds `quantity` to what the buyer has down for this
-  # wish. The buyer is anyone else in your space but the wish's owner.
-  def create_for_someone_else(quantity)
-    buyer = current_space.users.where.not(id: [ current_user.id, @wish.user_id ]).find_by(id: params[:buyer_id])
-    return not_found unless buyer
+  Buyer = Data.define(:user, :name) do
+    def display_name = user&.display_name || name
+  end
 
-    alert = Purchase.transaction do
-      status = WishStatus.new(@wish, viewer: current_user)
-      next "Pick how many #{buyer.display_name} got." if quantity < 1
-      next already_bought_message(status, left: status.remaining) if quantity > status.remaining
-
-      purchase = @wish.purchases.find_or_initialize_by(user: buyer)
-      purchase.recorded_by ||= current_user if purchase.new_record?
-      purchase.quantity = purchase.new_record? ? quantity : purchase.quantity + quantity
-      purchase.save ? nil : purchase.errors.full_messages.to_sentence
-    end
-
-    if alert
-      redirect_back_or_to person_path(@wish.user), alert: alert
+  # Who "Bought" is for, or nil (a 404) for someone you can't pick: the
+  # wish's owner, or anyone outside your space.
+  def chosen_buyer
+    case (choice = params[:buyer].to_s)
+    when "", "me" then Buyer.new(user: current_user, name: nil)
+    when "name" then Buyer.new(user: nil, name: params[:buyer_name].to_s.squish.presence)
     else
-      what = quantity > 1 ? "#{quantity} of #{@wish.name}" : @wish.name
-      redirect_back_or_to person_path(@wish.user),
-                          notice: "Got it: #{buyer.display_name} is getting #{what}. It counts toward #{possessive(buyer.display_name)} shopping, not yours."
+      user = current_space.users.where.not(id: @wish.user_id).find_by(id: choice)
+      Buyer.new(user:, name: nil) if user
     end
-  rescue ActiveRecord::RecordNotUnique
-    redirect_back_or_to person_path(@wish.user), alert: "That didn't save. Try again?"
+  end
+
+  # What they already have down on this wish, or a new one. A typed name is
+  # yours to keep track of: one per name (any case) for everything you mark.
+  def purchase_for(buyer)
+    purchase = if buyer.user
+      @wish.purchases.find_or_initialize_by(user: buyer.user)
+    else
+      @wish.purchases.where(user_id: nil, recorded_by: current_user)
+           .find_by("lower(buyer_name) = ?", buyer.name.downcase) ||
+        @wish.purchases.new(buyer_name: buyer.name)
+    end
+    purchase.recorded_by = current_user if purchase.new_record? && buyer.user != current_user
+    purchase
   end
 
   # Someone else's wish in your space. Your own wish is a 404 here: there is
@@ -110,16 +119,19 @@ class PurchasesController < ApplicationController
     not_found if !@wish.listed? && action_name != "destroy"
   end
 
-  def bought_message(quantity)
-    name = @wish.user.display_name
-    quantity > 1 ? "Nice! You're getting #{quantity} of #{@wish.name}. #{name} won't know a thing." :
-                   "Nice! You're getting #{@wish.name}. #{name} won't know a thing."
+  def bought_message(buyer, quantity)
+    what = quantity > 1 ? "#{quantity} of #{@wish.name}" : @wish.name
+    if buyer.user == current_user
+      "Nice! You're getting #{what}. #{@wish.user.display_name} won't know a thing."
+    else
+      "Got it: #{buyer.display_name} is getting #{what}. It counts toward #{possessive(buyer.display_name)} shopping, not yours."
+    end
   end
 
-  def already_bought_message(status, left: status.max_for_viewer)
-    return "Someone beat you to it: #{@wish.name} is all bought." if left.zero?
+  def already_bought_message(status)
+    return "Someone beat you to it: #{@wish.name} is all bought." if status.remaining.zero?
 
-    "Only #{left} left to buy for #{@wish.name}."
+    "Only #{status.remaining} left to buy for #{@wish.name}."
   end
 
   def possessive(name) = helpers.possessive(name)

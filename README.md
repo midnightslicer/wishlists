@@ -14,9 +14,12 @@ Each family has its own **space**. People only ever see the lists in theirs.
 The admin who sets up the server can make spaces for other families and invite
 someone to each one, who can then invite the rest of their family.
 
-Sign-in supports passkeys (Face ID, fingerprint, device PIN), passwords, and
-optional two-step verification with an authenticator app. Invitations and
-password resets go out by email over SMTP, or as links you send yourself.
+Sign-in supports passkeys (Face ID, fingerprint, device PIN), an emailed
+sign-in link, passwords, and optional two-step verification with an
+authenticator app. Invitations, sign-in links and password resets go out by
+email over SMTP; without it, invitations and resets are links you send
+yourself. Sign-in comes from the
+[Hearth Auth](https://github.com/midnightslicer/hearth-auth) gem.
 
 Built with Rails 8.1 and SQLite. Styling is plain CSS. Ships as one Docker
 container; deploy it with Docker Compose or Kamal.

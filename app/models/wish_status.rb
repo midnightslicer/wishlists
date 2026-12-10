@@ -47,6 +47,6 @@ class WishStatus
 
   # "You", "Sarah", "Sarah and Jim".
   def buyer_names
-    purchases.map { |purchase| purchase.user_id == viewer.id ? "you" : purchase.user.display_name }
+    purchases.map { |purchase| purchase.user_id == viewer.id ? "you" : purchase.buyer_display_name }
   end
 end
