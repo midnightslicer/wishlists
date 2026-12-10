@@ -47,19 +47,17 @@
            data-controller="buyer-choice" data-action="turbo:submit-end->buyer-choice#closeOnSuccess">
         <h3 id="<%= buy_id %>_title"><%= icon(:gift) %>Who bought <%= wish.name %>?</h3>
         <%= form_with url: wish_purchase_path(wish), method: :post do |f| %>
-          <fieldset class="buyer-choices">
-            <legend class="visually-hidden">Who bought it</legend>
-            <label class="buyer-choice"><%= radio_button_tag :buyer, "me", true, id: "#{buy_id}_me" %> Me</label>
-            <% givers.each do |person| %>
-              <label class="buyer-choice"><%= radio_button_tag :buyer, person.id, false, id: "#{buy_id}_#{person.id}" %> <%= person.display_name %></label>
-            <% end %>
-            <label class="buyer-choice buyer-choice-name">
-              <%= radio_button_tag :buyer, "name", false, id: "#{buy_id}_name", data: { buyer_choice_target: "nameChoice" } %>
-              <span class="visually-hidden">Someone else, named</span>
-              <%= text_field_tag :buyer_name, nil, id: "#{buy_id}_buyer_name", placeholder: "Someone else: type a name", maxlength: 60,
-                                 autocomplete: "off", data: { action: "focus->buyer-choice#pickName input->buyer-choice#pickName" } %>
-            </label>
-          </fieldset>
+          <div class="form-field buyer-field">
+            <%= label_tag "#{buy_id}_buyer", "Who?" %>
+            <%= select_tag :buyer,
+                           options_for_select([ [ "Me", "me" ] ] + givers.map { |person| [ person.display_name, person.id ] } + [ [ "Someone else…", "name" ] ], "me"),
+                           id: "#{buy_id}_buyer", data: { buyer_choice_target: "choice", action: "buyer-choice#toggleName" } %>
+          </div>
+          <div class="form-field buyer-field" data-buyer-choice-target="nameField" hidden>
+            <%= label_tag "#{buy_id}_buyer_name", "Their name" %>
+            <%= text_field_tag :buyer_name, nil, id: "#{buy_id}_buyer_name", placeholder: "Type a name", maxlength: 60, autocomplete: "off",
+                               data: { buyer_choice_target: "name" } %>
+          </div>
           <% if status.remaining > 1 %>
             <div class="form-row buy-quantity">
               <%= label_tag "#{buy_id}_quantity", "How many?" %>

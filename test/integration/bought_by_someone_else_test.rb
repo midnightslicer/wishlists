@@ -17,11 +17,11 @@ class BoughtBySomeoneElseTest < ActionDispatch::IntegrationTest
     get person_path(@member)
     card = wish_card(@slippers)
     assert_select "#{card} .wish-actions > button[popovertarget]", text: "Bought", count: 1
-    assert_select "#{card} .buy-popover input[type=radio][name=buyer][value=me][checked]"
-    assert_select "#{card} .buy-popover input[type=radio][name=buyer][value=?]", @sarah.id.to_s
-    assert_select "#{card} .buy-popover input[type=radio][name=buyer][value=?]", @member.id.to_s, count: 0
-    assert_select "#{card} .buy-popover input[type=radio][name=buyer][value=name]"
-    assert_select "#{card} .buy-popover input[type=text][name=buyer_name]"
+    assert_select "#{card} .buy-popover select[name=buyer] option[selected]", text: "Me"
+    assert_select "#{card} .buy-popover select[name=buyer] option[value=?]", @sarah.id.to_s, text: "Sarah"
+    assert_select "#{card} .buy-popover select[name=buyer] option[value=?]", @member.id.to_s, count: 0
+    assert_select "#{card} .buy-popover select[name=buyer] option[value=name]", text: "Someone else…"
+    assert_select "#{card} .buy-popover [hidden] input[type=text][name=buyer_name]"
   end
 
   test "Bought for yourself is yours" do
