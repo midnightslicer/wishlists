@@ -1,14 +1,22 @@
 # "I bought this": someone in the wish owner's space has bought (some of)
 # it. Shown to everyone in the space but the owner, so nobody buys the same
 # gift twice and the owner still gets a surprise.
+#
+# `user` is who bought it: it's on their shopping list and in their total.
+# Usually that's whoever tapped "I bought this", but someone can mark a gift
+# for another person in the space ("Nana bought this", for a grandparent
+# who doesn't use the app); then `recorded_by` is who marked it, and they
+# can take it back.
 class Purchase < ApplicationRecord
   belongs_to :wish
   belongs_to :user
+  belongs_to :recorded_by, class_name: "User", optional: true
 
   validates :quantity, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: Wish::MAX_QUANTITY }
   validates :wish_id, uniqueness: { scope: :user_id }
   validate :not_your_own_wish
   validate :same_space
+  validate :recorder_fits
 
   # Buying (or changing how many) is when you last looked at the wish.
   before_save :remember_wish
@@ -35,6 +43,11 @@ class Purchase < ApplicationRecord
     !seen_name.nil?
   end
 
+  # Marked by someone other than the buyer.
+  def recorded_for_someone?
+    recorded_by_id.present? && recorded_by_id != user_id
+  end
+
   private
 
   def remember_wish
@@ -52,5 +65,14 @@ class Purchase < ApplicationRecord
 
   def same_space
     errors.add(:base, "That wish isn't in your space.") if wish && user && wish.user.space_id != user.space_id
+  end
+
+  # Whoever marks it for someone else is a buyer too: in the space, and not
+  # the wish's owner (that would tell them it was bought).
+  def recorder_fits
+    return unless recorded_by && wish
+
+    errors.add(:base, "That's on your own list! No peeking.") if wish.user_id == recorded_by_id
+    errors.add(:base, "That wish isn't in your space.") if wish.user.space_id != recorded_by.space_id
   end
 end

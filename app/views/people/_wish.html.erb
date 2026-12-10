@@ -1,19 +1,26 @@
 <%# Someone else's wish as a buyer sees it: who's bought it, and "I bought
-    this" / "Never mind". Never render this for the wish's owner (WishStatus
-    refuses to be built for them). Locals: status (WishStatus). %>
+    this" / "Never mind", and "Someone else bought it" to mark a gift as
+    another person's ("Nana bought this"). Never render this for the wish's
+    owner (WishStatus refuses to be built for them). Locals: status
+    (WishStatus); @members is everyone in the space. %>
 <% wish = status.wish
-   mine = status.mine %>
+   mine = status.mine
+   marked = status.purchases.select { |purchase| purchase.recorded_by_id == current_user.id && purchase.user_id != current_user.id }
+   givers = Array(@members).reject { |person| person.id == current_user.id || person.id == wish.user_id } %>
 <li class="wish-card <%= 'is-bought' if status.all_bought? && !mine %> <%= 'is-mine' if mine %> <%= 'is-removed' unless wish.listed? %>" id="<%= dom_id(wish) %>">
   <div class="wish-main">
     <h3 class="wish-name"><%= wish.name %></h3>
     <%= render "wishes/meta", wish: wish %>
     <div class="wish-status">
       <% if mine %>
-        <span class="status-chip status-completed"><%= icon(:check) %><%= mine.quantity > 1 ? "You're getting #{mine.quantity}" : "You're getting this" %></span>
+        <span class="status-chip status-completed"><%= icon(:check) %><%= mine.quantity > 1 ? "You're getting #{mine.quantity}" : "You're getting this" %><% if mine.recorded_for_someone? && mine.recorded_by %> (<%= mine.recorded_by.display_name %> marked it)<% end %></span>
       <% end %>
       <% others = status.purchases.reject { |purchase| purchase == mine } %>
       <% if others.any? %>
         <span class="status-chip status-planned"><%= icon(:gift) %>Bought by <%= others.map { |purchase| purchase.quantity > 1 ? "#{purchase.user.display_name} (#{purchase.quantity})" : purchase.user.display_name }.to_sentence %></span>
+      <% end %>
+      <% if marked.any? %>
+        <span class="status-chip status-planned"><%= icon(:pencil) %>You marked it for <%= marked.map { |purchase| purchase.user.display_name }.to_sentence %></span>
       <% end %>
       <% if wish.quantity > 1 && status.bought.positive? && wish.listed? %>
         <span class="status-chip <%= status.all_bought? ? 'status-completed' : 'status-in_progress' %>"><%= status.all_bought? ? "All #{wish.quantity} bought" : "#{status.remaining} of #{wish.quantity} still to get" %></span>
@@ -44,6 +51,24 @@
     <% end %>
     <% if mine %>
       <%= button_to wish_purchase_path(wish), method: :delete, class: "btn btn-quiet btn-small" do %><%= icon_label(:undo, "Never mind") %><% end %>
+    <% end %>
+    <% marked.each do |purchase| %>
+      <%= button_to wish_purchase_path(wish), method: :delete, params: { buyer_id: purchase.user_id }, class: "btn btn-quiet btn-small" do %><%= icon_label(:undo, "Never mind #{possessive(purchase.user.display_name)}") %><% end %>
+    <% end %>
+    <% if wish.listed? && status.remaining.positive? && givers.any? %>
+      <details class="bought-by-other">
+        <summary class="btn btn-quiet btn-small"><%= icon_label(:users, "Someone else bought it") %></summary>
+        <%= form_with url: wish_purchase_path(wish), method: :post, class: "buy-form" do |f| %>
+          <%= f.select :buyer_id, givers.map { |person| [ person.display_name, person.id ] }, {}, id: "buyer_#{wish.id}", class: "qty-select",
+                       "aria-label": "Who bought #{wish.name}" %>
+          <% if status.remaining > 1 %>
+            <%= f.select :quantity, (1..status.remaining).to_a, {}, id: "other_quantity_#{wish.id}", class: "qty-select",
+                         "aria-label": "How many of #{wish.name} they got" %>
+          <% end %>
+          <%= f.button type: "submit", class: "btn btn-small" do %><%= icon_label(:check, "Mark it bought") %><% end %>
+        <% end %>
+        <p class="bought-by-other-hint">It counts toward their shopping, not yours.</p>
+      </details>
     <% end %>
   </div>
 </li>

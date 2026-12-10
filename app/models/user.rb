@@ -22,6 +22,9 @@ class User < ApplicationRecord
   has_many :wishes, dependent: :destroy
   has_many :listed_wishes, -> { listed.in_list_order }, class_name: "Wish", inverse_of: :user
   has_many :purchases, dependent: :delete_all
+  # Gifts this person marked as bought by someone else ("Nana bought this").
+  has_many :purchases_recorded, class_name: "Purchase", foreign_key: :recorded_by_id,
+                                inverse_of: :recorded_by, dependent: :nullify
   has_many :invitations_sent, class_name: "Invitation", foreign_key: :invited_by_id, dependent: :nullify
 
   validates :display_name, presence: true, length: { maximum: 60 }

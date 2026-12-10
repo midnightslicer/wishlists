@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_000100) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -82,6 +82,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_000100) do
     t.integer "seen_price_cents"
     t.string "seen_link"
     t.integer "seen_quantity"
+    t.integer "recorded_by_id"
+    t.index ["recorded_by_id"], name: "index_purchases_on_recorded_by_id"
     t.index ["user_id"], name: "index_purchases_on_user_id"
     t.index ["wish_id", "user_id"], name: "index_purchases_on_wish_id_and_user_id", unique: true
     t.index ["wish_id"], name: "index_purchases_on_wish_id"
@@ -151,6 +153,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_000100) do
   add_foreign_key "invitations", "users", column: "invited_by_id", on_delete: :nullify
   add_foreign_key "passkeys", "users"
   add_foreign_key "purchases", "users"
+  add_foreign_key "purchases", "users", column: "recorded_by_id", on_delete: :nullify
   add_foreign_key "purchases", "wishes"
   add_foreign_key "users", "spaces"
   add_foreign_key "wishes", "users"
