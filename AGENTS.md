@@ -72,7 +72,12 @@ can instead restore a backup zip.
     list only. `Wish.listed` is what the owner's list shows.
   - `Purchase` (one row per buyer per wish, with `quantity` and `seen_*`
     copies of the wish as it was when bought, for "what changed"; validates not
-    your own wish and same space).
+    your own wish and same space). `user` is who bought it; `recorded_by` is
+    set when someone marked it for them ("Someone else bought it", for a
+    grandparent not using the app). It's the buyer's: on their Shopping and
+    in their total, not the marker's, who sees it in a separate "You marked
+    for someone else" section and can take it back (`DELETE` with
+    `buyer_id`, only purchases they recorded).
   - `WishStatus` (a buyer's view of one wish: bought, remaining, `mine`,
     `max_for_viewer`). It **raises if built for the wish's owner**.
   - `Invitation` (SHA-256 token digest, 7-day expiry, optional email (not one

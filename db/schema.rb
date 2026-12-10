@@ -82,6 +82,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_135153) do
     t.integer "seen_price_cents"
     t.string "seen_link"
     t.integer "seen_quantity"
+    t.integer "recorded_by_id"
+    t.index ["recorded_by_id"], name: "index_purchases_on_recorded_by_id"
     t.index ["user_id"], name: "index_purchases_on_user_id"
     t.index ["wish_id", "user_id"], name: "index_purchases_on_wish_id_and_user_id", unique: true
     t.index ["wish_id"], name: "index_purchases_on_wish_id"
@@ -163,6 +165,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_135153) do
   add_foreign_key "invitations", "users", column: "invited_by_id", on_delete: :nullify
   add_foreign_key "passkeys", "users"
   add_foreign_key "purchases", "users"
+  add_foreign_key "purchases", "users", column: "recorded_by_id", on_delete: :nullify
   add_foreign_key "purchases", "wishes"
   add_foreign_key "sign_in_links", "users"
   add_foreign_key "users", "spaces"
