@@ -91,7 +91,7 @@ class InvitationJoinTest < ActionDispatch::IntegrationTest
 
   test "an expired invitation can't be used" do
     invitation = invite
-    travel Invitation::TOKEN_TTL + 1.minute do
+    travel HearthAuth.config.invitation_ttl + 1.minute do
       get invitation_path(invitation.raw_token)
       assert_response :not_found
     end

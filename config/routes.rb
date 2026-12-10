@@ -3,26 +3,11 @@ Rails.application.routes.draw do
   # Can be used by load balancers and uptime monitors.
   get "up" => "rails/health#show", as: :rails_health_check
 
-  # First-run setup (also the target of the first-run gate)
-  get  "setup",                 to: "setup#show",            as: :setup
-  post "setup",                 to: "setup#create"
-  post "setup/unlock",          to: "setup#unlock",          as: :setup_unlock
-  post "setup/passkey_options", to: "setup#passkey_options", as: :setup_passkey_options
-  post "setup/restore",         to: "setup#restore",         as: :setup_restore
-
-  # Sign-in: Devise password flow (no public sign-up), then an optional
-  # authenticator-code step; or a passkey.
-  devise_for :users, skip: :registrations,
-                     controllers: { sessions: "users/sessions", passwords: "users/passwords" }
-  get  "users/two_factor",        to: "users/two_factor#show",            as: :user_two_factor
-  post "users/two_factor",        to: "users/two_factor#create"
-  post "users/passkey/options",   to: "users/passkey_sessions#options",   as: :user_passkey_options
-  post "users/passkey",           to: "users/passkey_sessions#create",    as: :user_passkey_session
-
-  # Public invitation join flow: the token is the credential.
-  get  "invitations/:token",                 to: "invitations#show",            as: :invitation
-  post "invitations/:token/join",            to: "invitations#join",            as: :join_invitation
-  post "invitations/:token/passkey_options", to: "invitations#passkey_options", as: :invitation_passkey_options
+  # Sign-in (password, passkey, email link, two-step), first-run setup,
+  # invitation links and the account's security actions: Hearth Auth.
+  # SetupController and InvitationsController add the space to them.
+  hearth_auth_routes controllers: { setup: "setup", invitations: "invitations" }
+  post "setup/restore", to: "setup#restore", as: :setup_restore
 
   # Someone's list for anyone with its secret link (no sign-in, view-only).
   get "list/:token", to: "shared_lists#show", as: :shared_list
@@ -55,16 +40,11 @@ Rails.application.routes.draw do
     end
   end
 
-  # Everyone's own account: profile, password, passkeys, two-step verification
+  # Everyone's own account: profile. Password, passkeys and two-step
+  # verification come from hearth_auth_routes.
   namespace :account do
     root to: "profiles#show"
     resource :profile, only: :update
-    resource :password, only: :update
-    resources :passkeys, only: [ :create, :update, :destroy ] do
-      post :options, on: :collection
-    end
-    resource :two_factor, only: [ :new, :create, :destroy ], controller: "two_factor"
-    resource :recovery_codes, only: :create
   end
 
   # Admin namespace (admin check in Admin::BaseController)

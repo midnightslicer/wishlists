@@ -1,0 +1,15 @@
+# Hearth Auth's words, where Wishlists says it differently (the gem's own
+# are in its config/locales/en.yml).
+en:
+  hearth_auth:
+    sessions:
+      no_account: "New here? Accounts are by invitation; ask your family's organizer for a link."
+    setup:
+      heading: "Welcome! Let's set up your wishlists"
+      intro: "This takes about a minute. You'll be the admin: you invite your family next, and can make spaces for other families later."
+    signup:
+      # There's no changing your email here yet.
+      email_hint: "For signing in and password resets."
+      email_fixed_hint: "The address your invitation went to."
+    invitations:
+      joined: "Welcome to %{group}! Start your list here."

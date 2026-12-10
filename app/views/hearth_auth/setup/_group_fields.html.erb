@@ -1,0 +1,6 @@
+<%# The family's space the first account starts (SetupController#prepare_first_account). %>
+<div class="form-field">
+  <%= label_tag :space_name, "Your family's name" %>
+  <%= text_field_tag :space_name, params[:space_name], placeholder: "e.g. The Smiths", required: true, maxlength: 80, autofocus: true %>
+  <small>Your family's space: everyone you invite sees each other's lists here. You can rename it later.</small>
+</div>

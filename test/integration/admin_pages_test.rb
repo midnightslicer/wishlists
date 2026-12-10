@@ -130,7 +130,7 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
 
   test "invitation emails name the space and the link" do
     invitation = Invitation.create!(email: "sam@example.com", space: spaces(:garcias), invited_by: @admin)
-    mail = InvitationMailer.invite(invitation, "https://wishlists.example.com/invitations/abc")
+    mail = HearthAuth::InvitationMailer.invite(invitation, "https://wishlists.example.com/invitations/abc")
     assert_equal "Join The Garcias on Wishlists", mail.subject
     assert_includes mail.text_part.body.to_s, "https://wishlists.example.com/invitations/abc"
     assert_includes mail.html_part.body.to_s, "The Garcias"

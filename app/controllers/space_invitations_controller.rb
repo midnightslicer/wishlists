@@ -3,7 +3,7 @@
 # "Invite someone" button on Everyone; admins can also invite into any space
 # from Admin > Invitations.
 class SpaceInvitationsController < ApplicationController
-  include SendsInvitations
+  include HearthAuth::SendsInvitations
 
   before_action :authenticate_user!
   before_action -> { not_found unless current_user.can_invite? }

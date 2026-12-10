@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_135153) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -95,6 +95,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_000100) do
     t.index ["key"], name: "index_settings_on_key", unique: true
   end
 
+  create_table "sign_in_links", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "token_digest", null: false
+    t.string "code_digest"
+    t.integer "code_attempts", default: 0, null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token_digest"], name: "index_sign_in_links_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_sign_in_links_on_user_id"
+  end
+
   create_table "spaces", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -152,6 +164,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_000100) do
   add_foreign_key "passkeys", "users"
   add_foreign_key "purchases", "users"
   add_foreign_key "purchases", "wishes"
+  add_foreign_key "sign_in_links", "users"
   add_foreign_key "users", "spaces"
   add_foreign_key "wishes", "users"
 end

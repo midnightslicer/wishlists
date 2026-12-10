@@ -2,7 +2,7 @@ module Admin
   # Invitations into any space. Organizers invite into their own space from
   # the space page (SpaceInvitationsController).
   class InvitationsController < BaseController
-    include SendsInvitations
+    include HearthAuth::SendsInvitations
 
     def index
       @invitations = Invitation.includes(:space, :invited_by).order(created_at: :desc)

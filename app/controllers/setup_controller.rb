@@ -1,55 +1,10 @@
-# First-run setup: one page that names the first space (your family) and
-# creates the first (admin) account, or restores a backup zip from another server (Backup)
-# instead. Email/SMTP is optional and lives in Admin > Settings.
-#
-# A fresh server is open to whoever reaches it first, so outside development
-# the page asks for the setup code printed in the server's log at boot (see
-# AppSettings.setup_code). Opening /setup?code=... skips typing it.
-class SetupController < ApplicationController
-  include AccountSignup
-
-  skip_before_action :require_setup
-  before_action :require_no_users!
-  before_action :require_unlocked, except: :unlock
-  rate_limit to: 5, within: 5.minutes, only: :restore, with: -> {
+# First-run setup: Hearth Auth makes the first (admin) account behind the
+# setup code (HearthAuth::SetupController). Here: the space (your family)
+# it starts, and restoring a backup zip from another server instead.
+class SetupController < HearthAuth::SetupController
+  rate_limit to: 5, within: 5.minutes, only: :restore, name: "setup-restore", with: -> {
     redirect_to setup_path, alert: "Too many restores. Wait a few minutes and try again."
   }
-  rate_limit to: 10, within: 5.minutes, only: :unlock, with: -> {
-    redirect_to setup_path, alert: "Too many attempts. Wait a few minutes and try again."
-  }
-
-  def show
-    @user = User.new(color: User.suggested_color)
-    @space_name = ""
-  end
-
-  def unlock
-    if AppSettings.valid_setup_code?(params[:code])
-      session[:setup_unlocked] = true
-      redirect_to setup_path
-    else
-      flash.now[:alert] = "That setup code doesn't match. Copy it from the server log (or run bin/rails setup:code)."
-      render :unlock, status: :unprocessable_content
-    end
-  end
-
-  def passkey_options
-    # A placeholder space, so the profile fields validate before the passkey is made.
-    render_signup_passkey_options(User.new(signup_params.merge(space: Space.new(name: "setup"))))
-  end
-
-  def create
-    @space_name = params[:space_name].to_s.strip.presence || "Our family"
-    @user = User.new(signup_params.merge(admin: true, organizer: true))
-
-    if attach_signup_passkey(@user) && create_first_account
-      session.delete(:setup_unlocked)
-      sign_in(:user, @user)
-      redirect_to root_path, notice: "You're all set. Next, invite your family."
-    else
-      render :show, status: :unprocessable_content
-    end
-  end
 
   # POST /setup/restore: a backup zip from Admin > Backup on another server.
   # Replaces this (empty) server's data; everyone then signs in as before.
@@ -71,34 +26,21 @@ class SetupController < ApplicationController
 
   private
 
-  def create_first_account
-    created = false
-    User.transaction do
-      raise ActiveRecord::Rollback if User.exists?
-
-      @user.space = Space.create!(name: @space_name)
-      raise ActiveRecord::Rollback unless @user.save
-
-      # Links in emails need the public address; this is the one the admin
-      # is using right now. Editable in Admin > Settings; APP_URL overrides.
-      Setting.set("app_url", request.base_url) if Setting.get("app_url").blank?
-      created = true
-    end
-    created
+  def new_signup_user(attributes = {})
+    User.new({ color: User.suggested_color }.merge(attributes))
   end
 
-  def require_no_users!
-    redirect_to root_path if User.exists?
+  # The first person runs the server and organizes their family. Their
+  # space is saved with them.
+  def prepare_first_account(user)
+    super
+    user.organizer = true
+    user.space = Space.new(name: params[:space_name].to_s.strip.presence || "Our family")
   end
 
-  def require_unlocked
-    return if !AppSettings.setup_code_required? || session[:setup_unlocked]
-
-    if params[:code].present? && AppSettings.valid_setup_code?(params[:code])
-      session[:setup_unlocked] = true
-      redirect_to setup_path if request.get?
-    else
-      render :unlock, status: (request.get? ? :ok : :forbidden), formats: :html
-    end
+  # Links in emails need the public address; this is the one the admin is
+  # using right now. Editable in Admin > Settings; APP_URL overrides.
+  def after_first_account(_user)
+    Setting.set("app_url", request.base_url) if Setting.get("app_url").blank?
   end
 end
