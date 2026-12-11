@@ -48,8 +48,14 @@ sign-in and name the id: `person_avatar(..., public: true)`).
 
 ```sh
 bin/rails db:prepare        # create/migrate the database
-bin/dev                     # npm run build --watch + rails server
+PORT=3200 bin/dev           # npm run build --watch + rails server on :3200
 ```
+
+**Always run the dev server on port 3200** (http://localhost:3200); other
+Hearth apps use other ports (3100 is taken). The dev database's `app_url`
+setting is `http://localhost:3200` so email links point there; if it's
+missing, set it with
+`bin/rails runner 'Setting.set("app_url", "http://localhost:3200")'`.
 
 First visit redirects to `/setup` (Hearth Auth's `SetupGate`): one page
 that names the first space (the admin's family) and creates the first admin

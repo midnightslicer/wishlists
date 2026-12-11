@@ -167,7 +167,7 @@ too).
 
 ```sh
 bin/setup          # gems, npm packages, database; then starts bin/dev
-bin/dev            # Rails on :3000 and esbuild watching app/javascript
+PORT=3200 bin/dev  # Rails on :3200 and esbuild watching app/javascript
 bin/rails test     # the test suite
 bin/ci             # rubocop, bundler-audit, npm audit, brakeman, tests, seeds
 ```
