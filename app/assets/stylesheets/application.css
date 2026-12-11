@@ -1176,6 +1176,7 @@ a.nav-brand { color: var(--text); text-decoration: none; }
 .inline-check { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; font-weight: 500; }
 
 /* ---------- Account & admin pages ---------- */
+.account-page { max-width: 40rem; }
 .account-section { margin-bottom: 2.75rem; }
 .account-section > h2 { margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem; }
 .account-section > h2 .icon { color: var(--accent); }

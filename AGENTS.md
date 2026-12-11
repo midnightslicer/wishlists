@@ -133,7 +133,7 @@ password `wishlists-dev-123`.
     under it. Organizers reach it from "Invite someone" on Everyone. There's
     no page listing the space's members: Everyone is that.
   - `InvitationsController` and `SetupController` (see Sign-in above),
-    `Account::*` (profile; the security sections are the gem's),
+    `Account::*` (profile; email and the security sections are the gem's),
     `Admin::*` (spaces, invitations into any space, users and
     roles, settings, backup: `BackupsController#restore` restores over
     everything, behind a typed `RESTORE`, a `data-turbo-confirm` and a rate

@@ -4,6 +4,7 @@
   <%= link_to wishes_path, class: "btn" do %><%= icon_label(:gift, "My list") %><% end %>
 </div>
 
+<div class="account-page">
 <section class="account-section">
   <h2>Profile</h2>
   <%= render "shared/form_errors", object: @user if @user.errors.any? && !@user.errors.include?(:password) && !@user.errors.include?(:current_password) %>
@@ -11,3 +12,4 @@
 </section>
 
 <%= render "hearth_auth/account/security", user: @user %>
+</div>
