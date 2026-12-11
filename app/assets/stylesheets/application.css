@@ -64,7 +64,12 @@
   --radius-pill: 999px;
 
   --tap: 44px;
-  --shell: 1040px;
+  /* The one column every page uses: cards, lists and tables all fill it,
+     so their edges line up. Wide, to use a desktop screen. */
+  --shell: 1440px;
+  /* The narrowest a person, pet or place card gets: one size for every
+     card grid, so cards line up from section to section. */
+  --card-min: 280px;
   --gutter: clamp(1rem, 4vw, 2rem);
   /* The gutter, widened to clear a notch or rounded corner where the
      installed app draws edge to edge (viewport-fit=cover, landscape). */
@@ -517,8 +522,10 @@ blockquote {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
   padding: var(--card-pad);
-  max-width: 520px;
 }
+/* Signed out (sign-in, setup, invitations: no tab bar after <main>), a
+   form is the whole page: compact, not the width of the screen. */
+.container:not(:has(~ .tab-bar)) .form-card { max-width: 520px; }
 
 .form-field { margin-bottom: 1.125rem; display: block; border: 0; padding: 0; }
 .form-field:last-of-type { margin-bottom: 0; }
@@ -775,7 +782,6 @@ input[type="radio"]:disabled { opacity: 0.5; cursor: not-allowed; }
   border-radius: var(--radius);
   padding: 1rem 1.25rem;
   margin-bottom: 1.25rem;
-  max-width: 520px;
 }
 #error_explanation h2 { font-size: 0.9375rem; color: var(--danger-fg); margin-bottom: 0.375rem; }
 #error_explanation ul { margin: 0; padding-left: 1.125rem; color: var(--danger-fg); }
@@ -836,7 +842,7 @@ tbody tr:hover { background: var(--surface-sunken); }
 /* ---------- Dashboard ---------- */
 .dashboard-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min)), 1fr));
   gap: 1rem;
   align-items: start;
 }
@@ -1179,7 +1185,6 @@ a.nav-brand { color: var(--text); text-decoration: none; }
 .inline-check { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; font-weight: 500; }
 
 /* ---------- Account & admin pages ---------- */
-.account-page { max-width: 40rem; }
 .account-section { margin-bottom: 2.75rem; }
 .account-section > h2 { margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem; }
 .account-section > h2 .icon { color: var(--accent); }
@@ -1294,7 +1299,6 @@ a.nav-brand { color: var(--text); text-decoration: none; }
   align-items: start;
 }
 .wish-side { position: sticky; top: calc(56px + 1.5rem); display: grid; gap: 1rem; }
-.wish-side .form-card { max-width: none; }
 @media (max-height: 820px) { .wish-side { position: static; } } /* too tall to keep in view */
 .share-list h2 { display: flex; align-items: center; gap: 0.5rem; }
 .share-list p { color: var(--text-muted); font-size: 0.9375rem; }
@@ -1667,7 +1671,7 @@ form[aria-busy="true"] .btn {
 
   /* A phone has no width to spare for boxes in boxes: a slimmer card, and
      the fieldsets in it lose their own box (the legend still heads them). */
-  .form-card { max-width: none; --card-pad: 1rem; }
+  .form-card { --card-pad: 1rem; }
   .form-card fieldset.form-field { border: 0; border-radius: 0; padding: 0; background: none; }
   .form-card fieldset.form-field > legend { padding: 0; margin-bottom: 0.5rem; }
 
