@@ -824,11 +824,14 @@ tbody tr:hover { background: var(--surface-sunken); }
 
 /* Stays a table-cell: `display: flex` on a <td> drops it out of the table
    layout and breaks the row's bottom border. */
-.table-actions {
-  text-align: right;
+.table-actions { text-align: right; }
+/* The buttons wrap onto a second line instead of each staying on one line
+   and pushing the table wider than the page (People has three of them). */
+.table-actions .btn {
+  margin: 0.1875rem 0 0.1875rem 0.375rem;
+  vertical-align: middle;
   white-space: nowrap;
 }
-.table-actions .btn { margin-left: 0.375rem; vertical-align: middle; }
 
 /* ---------- Dashboard ---------- */
 .dashboard-grid {
