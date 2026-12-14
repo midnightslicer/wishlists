@@ -91,9 +91,14 @@ password `wishlists-dev-123`.
     then nil: use `buyer_display_name`). "Bought" opens a popover (Me /
     anyone else in the space / a typed name; `buyer_choice_controller.js`)
     and adds that many to what the buyer has. For anyone but you,
-    `recorded_by` is you: it's not on your Shopping or in your total, but in a
-    separate "You marked for someone else" section, and you can take it back
-    (`DELETE` with `purchase_id`, only purchases you recorded).
+    `recorded_by` is you: it's not on your Shopping at all (it's on the
+    buyer's, if they have an account), and you can take it back from their
+    list (`DELETE` with `purchase_id`, only purchases you recorded).
+    `progress` (enum: `bought`, `ordered`, `arrived`, `wrapped`) is how far
+    along the gift is, for the buyer's own keeping track; buying more of it
+    resets it to `bought`. Moving it along saves with `touch: false` and
+    doesn't re-copy the `seen_*` details, so "Changed since you bought it"
+    survives.
   - `WishStatus` (a buyer's view of one wish: bought, remaining, `mine`,
     `max_for_viewer`). It **raises if built for the wish's owner**.
   - `Invitation` (`HearthAuth::Invitable` with `invitation_group :space`:
@@ -131,8 +136,10 @@ password `wishlists-dev-123`.
   - `PeopleController#show` (`/people/:id`): someone else's list in your
     space (your own redirects to `/wishes`; another space's is a 404).
   - `PurchasesController`: `POST/DELETE /wishes/:wish_id/purchase` (`buyer`, `buyer_name`,
-    and how many more they got) and `GET /shopping` (what
-    you've bought, under a row of links to everyone else's list).
+    and how many more they got), `PATCH` (`progress`, your own purchase
+    only) and `GET /shopping` (what you've bought, under a row of links to
+    everyone else's list and a count of gifts at each step; each card has
+    the Bought / Ordered / Arrived / Wrapped steps).
     `set_wish` only finds wishes in your space that aren't yours.
   - `SpaceInvitationsController` (`/space/invitations`, organizers and
     admins, always `current_space`): the invite form with "Waiting to join"
@@ -175,7 +182,8 @@ password `wishlists-dev-123`.
     `person-identity` > `person-avatar` (`person_avatar` helper) +
     `person-meta` > `person-name`, `birthday-hint`; `person-stats`;
     `member-list` > `member-row`; `profile-header`; `shopping-group` >
-    `shopping-person` + `shopping-subtotal`.
+    `shopping-person` + `shopping-subtotal`; `progress-summary` and
+    `progress-steps` > `progress-step` (`is-done`, `aria-pressed`) on Shopping.
   - shared: `status-chip status-planned|in_progress|undone|completed`,
     `empty-state`, `empty-hint`, `section-title`, `table-wrap`,
     `table-actions`, `admin-tabs`, backups (`restore-card` on the setup

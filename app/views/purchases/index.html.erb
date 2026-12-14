@@ -1,5 +1,7 @@
 <% content_for :title, "Shopping" %>
-<%# "Bought" / "Never mind" redirect back here: Turbo morphs in what
+<%# Only what you're getting yourself: gifts you marked for someone else
+    are theirs, so they're on their Shopping, not here.
+    "Bought" / "Never mind" / Ordered and so on redirect back here: Turbo morphs in what
     changed and keeps the scroll, rather than repainting the page. %>
 <% turbo_refreshes_with method: :morph, scroll: :preserve %>
 <div class="page-header">
@@ -13,6 +15,17 @@
     <% end %>
   </div>
 </div>
+
+<%# How far along everything is, counting each gift (2 of the socks are 2). %>
+<% if @groups.any? %>
+  <% counts = @groups.flat_map(&:last).group_by(&:progress).transform_values { |purchases| purchases.sum(&:quantity) } %>
+  <ul class="progress-summary" aria-label="How far along your gifts are">
+    <% { "bought" => [ :shopping_bag, "to order" ], "ordered" => [ :truck, "on the way" ],
+         "arrived" => [ :package, "to wrap" ], "wrapped" => [ :gift, "wrapped" ] }.each do |progress, (icon_name, words)| %>
+      <li class="progress-<%= progress %><%= ' is-none' unless counts[progress] %>"><%= icon(icon_name) %><strong><%= counts.fetch(progress, 0) %></strong> <%= words %></li>
+    <% end %>
+  </ul>
+<% end %>
 
 <% if @others.any? %>
   <nav class="shop-lists" aria-label="Everyone's lists">
@@ -50,36 +63,9 @@
       </h2>
       <ul class="wish-list">
         <% purchases.sort_by { |purchase| purchase.wish.name.downcase }.each do |purchase| %>
-          <%= render "people/wish", status: WishStatus.new(purchase.wish, viewer: current_user) %>
+          <%= render "people/wish", status: WishStatus.new(purchase.wish, viewer: current_user), track: purchase %>
         <% end %>
       </ul>
     </section>
   <% end %>
-<% end %>
-
-<%# Gifts you marked as someone else's ("Nana bought this"): theirs, so
-    they're kept out of your total above, each with its own. %>
-<% if @recorded_groups.any? %>
-  <section class="shopping-for-others">
-    <h2 class="section-title"><%= icon(:users) %>You marked for someone else</h2>
-    <p class="page-intro">These are on their shopping, not yours, and aren't in your total.</p>
-    <% @recorded_groups.each do |purchases| %>
-      <% buyer = purchases.first %>
-      <section class="shopping-group">
-        <h3 class="shopping-person">
-          <% if buyer.user %><%= person_avatar(buyer.user) %><% else %><span class="person-avatar named-buyer"><%= icon(:user) %></span><% end %>
-          <span><%= possessive(buyer.buyer_display_name) %> shopping</span>
-          <span class="shopping-subtotal"><%= money(purchases.sum { |purchase| purchase.wish.price_cents * purchase.quantity }) %></span>
-        </h3>
-        <% purchases.group_by { |purchase| purchase.wish.user }.sort_by { |person, _| person.display_name.downcase }.each do |person, for_person| %>
-          <p class="shopping-for"><%= link_to "For #{person.display_name}", person_path(person) %></p>
-          <ul class="wish-list">
-            <% for_person.sort_by { |purchase| purchase.wish.name.downcase }.each do |purchase| %>
-              <%= render "people/wish", status: WishStatus.new(purchase.wish, viewer: current_user), scope: "marked" %>
-            <% end %>
-          </ul>
-        <% end %>
-      </section>
-    <% end %>
-  </section>
 <% end %>

@@ -2,7 +2,9 @@
     popover: you, someone else in the space, or a typed name like "Nana")
     and "Never mind". Never render this for the wish's owner (WishStatus
     refuses to be built for them). Locals: status (WishStatus), scope
-    (optional, keeps popover ids apart when a wish is on a page twice);
+    (optional, keeps popover ids apart when a wish is on a page twice),
+    track (optional: your Purchase, for its Bought / Ordered / Arrived /
+    Wrapped steps on Shopping);
     @members is everyone in the space. %>
 <% wish = status.wish
    mine = status.mine
@@ -15,7 +17,7 @@
     <%= render "wishes/meta", wish: wish %>
     <div class="wish-status">
       <% if mine %>
-        <span class="status-chip status-completed"><%= icon(:check) %><%= mine.quantity > 1 ? "You're getting #{mine.quantity}" : "You're getting this" %><% if mine.recorded_for_someone? && mine.recorded_by %> (<%= mine.recorded_by.display_name %> marked it)<% end %></span>
+        <span class="status-chip status-completed"><%= icon(:check) %><%= mine.quantity > 1 ? "You're getting #{mine.quantity}" : "You're getting this" %><% if mine.recorded_for_someone? && mine.recorded_by %> (<%= mine.recorded_by.display_name %> marked it)<% end %><% unless mine.bought? || local_assigns[:track] %>: <%= mine.progress %><% end %></span>
       <% end %>
       <% others = status.purchases.reject { |purchase| purchase == mine } %>
       <% if others.any? %>
@@ -38,6 +40,19 @@
         <%= render "purchases/changes", purchase: mine, id: popover_id %>
       <% end %>
     </div>
+    <% if (track = local_assigns[:track]) %>
+      <% steps = Purchase.progresses.keys
+         at = steps.index(track.progress) %>
+      <div class="progress-steps" role="group" aria-label="How far along <%= wish.name %> is">
+        <% steps.each_with_index do |step, index| %>
+          <%= button_to wish_purchase_path(wish), method: :patch, params: { progress: step },
+                        class: "progress-step #{'is-done' if index <= at}",
+                        aria: { pressed: index == at }, disabled: index == at do %>
+            <%= icon({ "bought" => :check, "ordered" => :truck, "arrived" => :package, "wrapped" => :gift }.fetch(step)) %><span><%= step.capitalize %></span>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
   </div>
   <div class="wish-actions">
     <% if wish.listed? && status.remaining.positive? %>

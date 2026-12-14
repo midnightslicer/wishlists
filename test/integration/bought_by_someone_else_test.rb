@@ -43,11 +43,9 @@ class BoughtBySomeoneElseTest < ActionDispatch::IntegrationTest
     assert_select "#{wish_card(@slippers)} .wish-status", text: /You marked it for Sarah/
     assert_select "#{wish_card(@slippers)} button", text: /Never mind Sarah's/
 
-    get shopping_path
-    assert_select ".page-header p", count: 0 # nothing of your own: no total
-    assert_select ".shopping-for-others .shopping-person", text: /Sarah's shopping/
-    assert_select ".shopping-for-others .shopping-subtotal", text: "$#{format('%.2f', @slippers.price_cents / 100.0)}"
-    assert_select ".shopping-for-others #{wish_card(@slippers)}"
+    get shopping_path # it's Sarah's, so not on yours at all
+    assert_select ".page-header p", count: 0
+    assert_select wish_card(@slippers), count: 0
 
     sign_in @sarah
     get shopping_path
@@ -70,7 +68,7 @@ class BoughtBySomeoneElseTest < ActionDispatch::IntegrationTest
     assert_select "#{wish_card(@socks)} .wish-status", text: /Bought by Sarah and Nana \(2\)/
     get shopping_path
     assert_select ".page-header p", count: 0
-    assert_select ".shopping-for-others .shopping-person", text: /Nana's shopping/
+    assert_select wish_card(@socks), count: 0
 
     sign_in @sarah # everyone else sees Nana too
     get person_path(@member)

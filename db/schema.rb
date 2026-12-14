@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_120000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -84,6 +84,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_160000) do
     t.integer "seen_quantity"
     t.integer "recorded_by_id"
     t.string "buyer_name"
+    t.integer "progress", default: 0, null: false
     t.index ["recorded_by_id"], name: "index_purchases_on_recorded_by_id"
     t.index ["user_id"], name: "index_purchases_on_user_id"
     t.index ["wish_id", "recorded_by_id", "buyer_name"], name: "index_purchases_on_named_buyer", unique: true, where: "user_id IS NULL"

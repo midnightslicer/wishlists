@@ -14,7 +14,7 @@ class SurpriseTest < ActionDispatch::IntegrationTest
     [ root_path, wishes_path, edit_wish_path(@socks), shopping_path, account_root_path ].each do |path|
       get path
       assert_response :success, path
-      assert_no_match(/Bought by|up for grabs|still to get|All bought|You're getting|Already bought/i, page_text, path)
+      assert_no_match(/Bought by|up for grabs|still to get|All bought|You're getting|Already bought|ordered|arrived|wrapped/i, page_text, path)
       assert_select wish_card(@socks) + " .wish-status", 0, path
     end
   end
@@ -43,10 +43,14 @@ class SurpriseTest < ActionDispatch::IntegrationTest
     assert_redirected_to wishes_path
   end
 
-  test "you can't buy from, or un-buy on, your own list" do
+  test "you can't buy from, un-buy on, or move along gifts on your own list" do
+    purchases(:sarah_socks).update!(progress: :wrapped)
     sign_in @owner
     post wish_purchase_path(@socks)
     assert_response :not_found
+    patch wish_purchase_path(@socks), params: { progress: "bought" }
+    assert_response :not_found
+    assert purchases(:sarah_socks).reload.wrapped?
     delete wish_purchase_path(@socks)
     assert_response :not_found
     assert_equal 1, @socks.purchases.count

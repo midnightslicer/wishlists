@@ -1538,10 +1538,33 @@ a.person-card-link:hover { text-decoration: none; }
 .shopping-person a { color: var(--text); }
 .shopping-subtotal { margin-left: auto; font-size: 1rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 /* Gifts you marked as someone else's: their own totals, under yours. */
-.shopping-for-others { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
-.shopping-for-others .shopping-person { font-size: 1.125rem; }
-.shopping-for { margin: 0.75rem 0 0.5rem; font-weight: 600; }
-.shopping-for a { color: var(--text-muted); }
+/* Shopping: how many gifts are at each step, then each gift's own steps
+   (Bought, Ordered, Arrived, Wrapped). Steps up to where it's at are filled. */
+.progress-summary { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1.5rem; padding: 0; list-style: none; }
+.progress-summary li {
+  display: inline-flex; align-items: center; gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--text-muted); font-size: 0.875rem;
+}
+.progress-summary li strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.progress-summary li .icon { width: 1rem; height: 1rem; color: var(--accent); }
+.progress-summary li.is-none { opacity: 0.55; }
+.progress-steps { display: flex; flex-wrap: wrap; gap: 0; margin-top: 0.625rem; }
+.progress-steps form { display: contents; }
+.progress-step {
+  display: inline-flex; align-items: center; gap: 0.3125rem;
+  min-height: 30px; padding: 0.25rem 0.625rem;
+  border: 1px solid var(--border); margin-left: -1px;
+  background: var(--surface); color: var(--text-muted);
+  font: inherit; font-size: 0.8125rem; cursor: pointer;
+}
+.progress-steps form:first-child .progress-step { margin-left: 0; border-radius: 999px 0 0 999px; }
+.progress-steps form:last-child .progress-step { border-radius: 0 999px 999px 0; }
+.progress-step .icon { width: 0.9375rem; height: 0.9375rem; }
+.progress-step:hover:not(:disabled) { color: var(--text); background: var(--surface-sunken); }
+.progress-step.is-done { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); position: relative; }
+.progress-step[aria-pressed="true"] { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); cursor: default; }
 
 .danger-zone { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; justify-content: space-between; }
 .danger-zone p { margin: 0; color: var(--text-muted); }
@@ -1699,6 +1722,8 @@ form[aria-busy="true"] .btn {
   .wish-list:not(.is-own) .wish-name { grid-column: 1 / -1; grid-row: 1; }
   .wish-list:not(.is-own) .wish-meta { grid-column: 1; grid-row: 2; }
   .wish-list:not(.is-own) .wish-status { grid-column: 1; grid-row: 3; }
+  .wish-list:not(.is-own) .progress-steps { grid-column: 1 / -1; grid-row: 4; margin-top: 0.25rem; }
+  .progress-step span { font-size: 0.75rem; }
   .wish-list:not(.is-own) .wish-actions {
     grid-column: 2;
     grid-row: 2 / span 2;

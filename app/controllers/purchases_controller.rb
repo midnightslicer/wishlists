@@ -1,7 +1,8 @@
 # "Bought" and "Never mind", on someone else's wish, plus your shopping
-# list of everything you've bought. "Bought" can be for you, someone else in
-# the space, or a name you type ("Nana", who doesn't use the app): anyone
-# but you, it's theirs, not on your shopping or in your total.
+# list of everything you've bought, each moved along as it's ordered, arrives
+# and is wrapped. "Bought" can be for you, someone else in the space, or a
+# name you type ("Nana", who doesn't use the app): anyone but you, it's
+# theirs, not on your shopping or in your total.
 class PurchasesController < ApplicationController
   before_action :authenticate_user!
   before_action :set_wish, except: :index
@@ -14,14 +15,6 @@ class PurchasesController < ApplicationController
     @groups = purchases.group_by { |purchase| purchase.wish.user }
                        .sort_by { |person, _| person.display_name.downcase }
     @total_cents = purchases.sum { |purchase| purchase.wish.price_cents * purchase.quantity }
-    # What you marked as other people's, by buyer: kept apart from your own
-    # total. recorded_by can't own the wish (Purchase), so never yours.
-    recorded = current_user.purchases_recorded.where(user_id: nil).or(current_user.purchases_recorded.where.not(user_id: current_user.id))
-                           .includes(user: { avatar_attachment: :blob }, wish: [ { user: { avatar_attachment: :blob } }, { purchases: :user } ]).to_a
-    recorded.select! { |purchase| purchase.wish.user.space_id == current_space.id && (purchase.user.nil? || purchase.user.space_id == current_space.id) }
-    # One group per buyer: an account, or a typed name (any case).
-    @recorded_groups = recorded.group_by { |purchase| purchase.user || purchase.buyer_name.downcase }
-                               .values.sort_by { |purchases| purchases.first.buyer_display_name.downcase }
     # Everyone else's list, one tap away.
     @members = current_space.members_by_name.with_attached_avatar.to_a
     @others = @members.reject { |person| person.id == current_user.id }
@@ -49,6 +42,8 @@ class PurchasesController < ApplicationController
 
       purchase = purchase_for(buyer)
       purchase.quantity = (purchase.new_record? ? 0 : purchase.quantity) + quantity
+      # The new ones haven't been ordered yet, so the gift as a whole hasn't.
+      purchase.progress = :bought
       purchase.save ? nil : purchase.errors.full_messages.to_sentence
     end
 
@@ -59,6 +54,19 @@ class PurchasesController < ApplicationController
     end
   rescue ActiveRecord::RecordNotUnique # a double tap: the first one counted
     redirect_back_or_to person_path(@wish.user), notice: bought_message(buyer, quantity)
+  end
+
+  # PATCH /wishes/:wish_id/purchase: how far along your gift is (bought,
+  # ordered, arrived, wrapped), from Shopping. Only your own: one you marked
+  # for someone else is theirs to keep track of.
+  def update
+    purchase = @wish.purchases.find_by(user: current_user) or return not_found
+    return not_found unless Purchase.progresses.key?(params[:progress].to_s)
+
+    # Not a new look at the wish (see Purchase), and not a change to it.
+    purchase.progress = params[:progress]
+    purchase.save!(touch: false)
+    redirect_back_or_to shopping_path, notice: progress_message(purchase), status: :see_other
   end
 
   # DELETE /wishes/:wish_id/purchase: "Never mind". With purchase_id, takes
@@ -115,8 +123,8 @@ class PurchasesController < ApplicationController
                 .where.not(user_id: current_user.id).find_by(id: params[:wish_id])
     return not_found unless @wish
     # Buying something its owner took off their list makes no sense, but
-    # "Never mind" on one you'd bought still works.
-    not_found if !@wish.listed? && action_name != "destroy"
+    # "Never mind" on one you'd bought, or wrapping it, still works.
+    not_found if !@wish.listed? && action_name == "create"
   end
 
   def bought_message(buyer, quantity)
@@ -125,6 +133,15 @@ class PurchasesController < ApplicationController
       "Nice! You're getting #{what}. #{@wish.user.display_name} won't know a thing."
     else
       "Got it: #{buyer.display_name} is getting #{what}. It counts toward #{possessive(buyer.display_name)} shopping, not yours."
+    end
+  end
+
+  def progress_message(purchase)
+    case purchase.progress
+    when "ordered" then "Ordered: #{@wish.name}. Keep an eye on the doorstep."
+    when "arrived" then "#{@wish.name} arrived. Hide it somewhere good."
+    when "wrapped" then "#{@wish.name} is wrapped and ready."
+    else "#{@wish.name} is back to just bought."
     end
   end
 

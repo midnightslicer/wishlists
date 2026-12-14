@@ -22,8 +22,9 @@ Rails.application.routes.draw do
   resource :list_share, only: [ :create, :destroy ], path: "wishes/share"
   resources :wishes, except: :show do
     patch :order, on: :collection, to: "wishes#reorder"
-    # "I bought this" / "Never mind", on someone else's wish.
-    resource :purchase, only: [ :create, :destroy ]
+    # "I bought this" / "Never mind", on someone else's wish, and moving
+    # your gift along (ordered, arrived, wrapped).
+    resource :purchase, only: [ :create, :update, :destroy ]
   end
   # Someone else's list, with what's been bought.
   resources :people, only: :show
