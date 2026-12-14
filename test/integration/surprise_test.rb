@@ -14,7 +14,7 @@ class SurpriseTest < ActionDispatch::IntegrationTest
     [ root_path, wishes_path, edit_wish_path(@socks), shopping_path, account_root_path ].each do |path|
       get path
       assert_response :success, path
-      assert_no_match(/Bought by|up for grabs|still to get|All bought|You're getting|Already bought|ordered|arrived|wrapped/i, page_text, path)
+      assert_no_match(/Bought by|up for grabs|still to get|All bought|You're getting|Already bought|in cart|ordered|arrived|wrapped/i, page_text, path)
       assert_select wish_card(@socks) + " .wish-status", 0, path
     end
   end
@@ -48,7 +48,7 @@ class SurpriseTest < ActionDispatch::IntegrationTest
     sign_in @owner
     post wish_purchase_path(@socks)
     assert_response :not_found
-    patch wish_purchase_path(@socks), params: { progress: "bought" }
+    patch wish_purchase_path(@socks), params: { progress: "in_cart" }
     assert_response :not_found
     assert purchases(:sarah_socks).reload.wrapped?
     delete wish_purchase_path(@socks)

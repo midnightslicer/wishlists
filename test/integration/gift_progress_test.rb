@@ -1,6 +1,6 @@
 require "test_helper"
 
-# On Shopping, each gift you're getting moves along: Bought, Ordered,
+# On Shopping, each gift you're getting moves along: In cart, Ordered,
 # Arrived, Wrapped. Only the buyer's; the wish's owner never sees it.
 class GiftProgressTest < ActionDispatch::IntegrationTest
   setup do
@@ -10,12 +10,12 @@ class GiftProgressTest < ActionDispatch::IntegrationTest
     @purchase = purchases(:sarah_socks)
   end
 
-  test "a new gift starts at Bought, and moves along from Shopping" do
+  test "a new gift starts in the cart, and moves along from Shopping" do
     sign_in @sarah
     get shopping_path
     card = wish_card(@socks)
     assert_select "#{card} .progress-step", count: 4
-    assert_select "#{card} .progress-step[aria-pressed=true]", text: "Bought"
+    assert_select "#{card} .progress-step[aria-pressed=true]", text: "In cart"
     assert_select ".progress-summary li", text: /1 to order/
 
     patch wish_purchase_path(@socks), params: { progress: "ordered" }, headers: { "Referer" => shopping_url }
@@ -46,12 +46,12 @@ class GiftProgressTest < ActionDispatch::IntegrationTest
     assert @purchase.reload.wish_changed_since?
   end
 
-  test "getting more of it puts it back to Bought" do
+  test "getting more of it puts it back in the cart" do
     @purchase.update!(progress: :wrapped)
     sign_in @sarah
     post wish_purchase_path(@socks), params: { quantity: 1 }
     assert_equal 2, @purchase.reload.quantity
-    assert @purchase.bought?
+    assert @purchase.in_cart?
   end
 
   test "only your own: not someone else's, and not a made-up step" do
@@ -60,12 +60,12 @@ class GiftProgressTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     patch wish_purchase_path(@socks), params: { progress: "ordered", purchase_id: @purchase.id }
     assert_response :not_found
-    assert @purchase.reload.bought?
+    assert @purchase.reload.in_cart?
 
     sign_in @sarah
     patch wish_purchase_path(@socks), params: { progress: "shipped" }
     assert_response :not_found
-    assert @purchase.reload.bought?
+    assert @purchase.reload.in_cart?
   end
 
   test "a gift you marked for someone else isn't on your Shopping" do
@@ -77,6 +77,6 @@ class GiftProgressTest < ActionDispatch::IntegrationTest
 
     sign_in @sarah
     get shopping_path
-    assert_select "#{wish_card(wishes(:slippers))} .progress-step[aria-pressed=true]", text: "Bought"
+    assert_select "#{wish_card(wishes(:slippers))} .progress-step[aria-pressed=true]", text: "In cart"
   end
 end

@@ -8,7 +8,7 @@
 # mark a gift for someone else; then `recorded_by` is who marked it, it
 # stays out of their own total, and they can take it back.
 #
-# `progress` is how far along the gift is (bought, ordered, arrived,
+# `progress` is how far along the gift is (in cart, ordered, arrived,
 # wrapped), for the buyer's own keeping track on Shopping. Like everything
 # about a purchase, the wish's owner never sees it.
 class Purchase < ApplicationRecord
@@ -17,7 +17,7 @@ class Purchase < ApplicationRecord
   belongs_to :recorded_by, class_name: "User", optional: true
 
   # In order: each step is the next thing that happens to a gift.
-  enum :progress, { bought: 0, ordered: 1, arrived: 2, wrapped: 3 }, validate: true
+  enum :progress, { in_cart: 0, ordered: 1, arrived: 2, wrapped: 3 }, validate: true
 
   normalizes :buyer_name, with: ->(name) { name.squish.presence }
 

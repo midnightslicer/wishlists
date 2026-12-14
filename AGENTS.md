@@ -94,9 +94,9 @@ password `wishlists-dev-123`.
     `recorded_by` is you: it's not on your Shopping at all (it's on the
     buyer's, if they have an account), and you can take it back from their
     list (`DELETE` with `purchase_id`, only purchases you recorded).
-    `progress` (enum: `bought`, `ordered`, `arrived`, `wrapped`) is how far
+    `progress` (enum: `in_cart`, `ordered`, `arrived`, `wrapped`) is how far
     along the gift is, for the buyer's own keeping track; buying more of it
-    resets it to `bought`. Moving it along saves with `touch: false` and
+    resets it to `in_cart`. Moving it along saves with `touch: false` and
     doesn't re-copy the `seen_*` details, so "Changed since you bought it"
     survives.
   - `WishStatus` (a buyer's view of one wish: bought, remaining, `mine`,
@@ -139,7 +139,7 @@ password `wishlists-dev-123`.
     and how many more they got), `PATCH` (`progress`, your own purchase
     only) and `GET /shopping` (what you've bought, under a row of links to
     everyone else's list and a count of gifts at each step; each card has
-    the Bought / Ordered / Arrived / Wrapped steps).
+    the In cart / Ordered / Arrived / Wrapped steps).
     `set_wish` only finds wishes in your space that aren't yours.
   - `SpaceInvitationsController` (`/space/invitations`, organizers and
     admins, always `current_space`): the invite form with "Waiting to join"

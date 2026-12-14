@@ -20,7 +20,7 @@
 <% if @groups.any? %>
   <% counts = @groups.flat_map(&:last).group_by(&:progress).transform_values { |purchases| purchases.sum(&:quantity) } %>
   <ul class="progress-summary" aria-label="How far along your gifts are">
-    <% { "bought" => [ :shopping_bag, "to order" ], "ordered" => [ :truck, "on the way" ],
+    <% { "in_cart" => [ :shopping_cart, "to order" ], "ordered" => [ :truck, "on the way" ],
          "arrived" => [ :package, "to wrap" ], "wrapped" => [ :gift, "wrapped" ] }.each do |progress, (icon_name, words)| %>
       <li class="progress-<%= progress %><%= ' is-none' unless counts[progress] %>"><%= icon(icon_name) %><strong><%= counts.fetch(progress, 0) %></strong> <%= words %></li>
     <% end %>

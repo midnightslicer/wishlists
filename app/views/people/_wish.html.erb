@@ -3,7 +3,7 @@
     and "Never mind". Never render this for the wish's owner (WishStatus
     refuses to be built for them). Locals: status (WishStatus), scope
     (optional, keeps popover ids apart when a wish is on a page twice),
-    track (optional: your Purchase, for its Bought / Ordered / Arrived /
+    track (optional: your Purchase, for its In cart / Ordered / Arrived /
     Wrapped steps on Shopping);
     @members is everyone in the space. %>
 <% wish = status.wish
@@ -17,7 +17,7 @@
     <%= render "wishes/meta", wish: wish %>
     <div class="wish-status">
       <% if mine %>
-        <span class="status-chip status-completed"><%= icon(:check) %><%= mine.quantity > 1 ? "You're getting #{mine.quantity}" : "You're getting this" %><% if mine.recorded_for_someone? && mine.recorded_by %> (<%= mine.recorded_by.display_name %> marked it)<% end %><% unless mine.bought? || local_assigns[:track] %>: <%= mine.progress %><% end %></span>
+        <span class="status-chip status-completed"><%= icon(:check) %><%= mine.quantity > 1 ? "You're getting #{mine.quantity}" : "You're getting this" %><% if mine.recorded_for_someone? && mine.recorded_by %> (<%= mine.recorded_by.display_name %> marked it)<% end %><% unless mine.in_cart? || local_assigns[:track] %>: <%= mine.progress %><% end %></span>
       <% end %>
       <% others = status.purchases.reject { |purchase| purchase == mine } %>
       <% if others.any? %>
@@ -48,7 +48,7 @@
           <%= button_to wish_purchase_path(wish), method: :patch, params: { progress: step },
                         class: "progress-step #{'is-done' if index <= at}",
                         aria: { pressed: index == at }, disabled: index == at do %>
-            <%= icon({ "bought" => :check, "ordered" => :truck, "arrived" => :package, "wrapped" => :gift }.fetch(step)) %><span><%= step.capitalize %></span>
+            <%= icon({ "in_cart" => :shopping_cart, "ordered" => :truck, "arrived" => :package, "wrapped" => :gift }.fetch(step)) %><span><%= step.humanize %></span>
           <% end %>
         <% end %>
       </div>

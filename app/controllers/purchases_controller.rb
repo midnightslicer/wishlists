@@ -43,7 +43,7 @@ class PurchasesController < ApplicationController
       purchase = purchase_for(buyer)
       purchase.quantity = (purchase.new_record? ? 0 : purchase.quantity) + quantity
       # The new ones haven't been ordered yet, so the gift as a whole hasn't.
-      purchase.progress = :bought
+      purchase.progress = :in_cart
       purchase.save ? nil : purchase.errors.full_messages.to_sentence
     end
 
@@ -56,7 +56,7 @@ class PurchasesController < ApplicationController
     redirect_back_or_to person_path(@wish.user), notice: bought_message(buyer, quantity)
   end
 
-  # PATCH /wishes/:wish_id/purchase: how far along your gift is (bought,
+  # PATCH /wishes/:wish_id/purchase: how far along your gift is (in cart,
   # ordered, arrived, wrapped), from Shopping. Only your own: one you marked
   # for someone else is theirs to keep track of.
   def update
@@ -141,7 +141,7 @@ class PurchasesController < ApplicationController
     when "ordered" then "Ordered: #{@wish.name}. Keep an eye on the doorstep."
     when "arrived" then "#{@wish.name} arrived. Hide it somewhere good."
     when "wrapped" then "#{@wish.name} is wrapped and ready."
-    else "#{@wish.name} is back to just bought."
+    else "#{@wish.name} is back in your cart."
     end
   end
 
