@@ -98,7 +98,11 @@ password `wishlists-dev-123`.
     along the gift is, for the buyer's own keeping track; buying more of it
     resets it to `in_cart`. Moving it along saves with `touch: false` and
     doesn't re-copy the `seen_*` details, so "Changed since you bought it"
-    survives.
+    survives. `tracking` is a number or link to follow its delivery, also
+    the buyer's only: `Tracking` reads it (links stay as pasted, https
+    added; UPS, USPS and FedEx numbers get the carrier's page; anything
+    else is shown to copy). Saving one on a gift still in the cart moves
+    it to `ordered`.
   - `WishStatus` (a buyer's view of one wish: bought, remaining, `mine`,
     `max_for_viewer`). It **raises if built for the wish's owner**.
   - `Invitation` (`HearthAuth::Invitable` with `invitation_group :space`:
@@ -136,8 +140,8 @@ password `wishlists-dev-123`.
   - `PeopleController#show` (`/people/:id`): someone else's list in your
     space (your own redirects to `/wishes`; another space's is a 404).
   - `PurchasesController`: `POST/DELETE /wishes/:wish_id/purchase` (`buyer`, `buyer_name`,
-    and how many more they got), `PATCH` (`progress`, your own purchase
-    only) and `GET /shopping` (what you've bought, under a row of links to
+    and how many more they got), `PATCH` (`progress` or `tracking`, your
+    own purchase only) and `GET /shopping` (what you've bought, under a row of links to
     everyone else's list and a count of gifts at each step; each card has
     the In cart / Ordered / Arrived / Wrapped steps).
     `set_wish` only finds wishes in your space that aren't yours.
@@ -183,7 +187,8 @@ password `wishlists-dev-123`.
     `person-meta` > `person-name`, `birthday-hint`; `person-stats`;
     `member-list` > `member-row`; `profile-header`; `shopping-group` >
     `shopping-person` + `shopping-subtotal`; `progress-summary` and
-    `progress-steps` > `progress-step` (`is-done`, `aria-pressed`) on Shopping.
+    `progress-steps` > `progress-step` (`is-done`, `aria-pressed`),
+    `tracking-line` (`tracking-link`, `tracking-copy`, `tracking-popover`) on Shopping.
   - shared: `status-chip status-planned|in_progress|undone|completed`,
     `empty-state`, `empty-hint`, `section-title`, `table-wrap`,
     `table-actions`, `admin-tabs`, backups (`restore-card` on the setup

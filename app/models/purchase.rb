@@ -10,7 +10,8 @@
 #
 # `progress` is how far along the gift is (in cart, ordered, arrived,
 # wrapped), for the buyer's own keeping track on Shopping. Like everything
-# about a purchase, the wish's owner never sees it.
+# about a purchase, the wish's owner never sees it. So is `tracking`, a
+# number or link to follow its delivery (see Tracking).
 class Purchase < ApplicationRecord
   belongs_to :wish
   belongs_to :user, optional: true
@@ -20,6 +21,7 @@ class Purchase < ApplicationRecord
   enum :progress, { in_cart: 0, ordered: 1, arrived: 2, wrapped: 3 }, validate: true
 
   normalizes :buyer_name, with: ->(name) { name.squish.presence }
+  normalizes :tracking, with: ->(text) { Tracking.normalize(text) }
 
   validates :quantity, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: Wish::MAX_QUANTITY }
   validates :wish_id, uniqueness: { scope: :user_id }, if: :user_id
@@ -28,6 +30,7 @@ class Purchase < ApplicationRecord
   validate :not_your_own_wish
   validate :same_space
   validate :recorder_fits
+  validate :tracking_works
 
   # Buying (or changing how many) is when you last looked at the wish.
   # Moving it along (ordered, wrapped) isn't: that keeps "changed since".
@@ -60,6 +63,11 @@ class Purchase < ApplicationRecord
     recorded_by_id.present? && recorded_by_id != user_id
   end
 
+  # The tracking number or link, read (Tracking), or nil.
+  def tracking_info
+    Tracking.new(tracking) if tracking
+  end
+
   # "Sarah", or the typed name.
   def buyer_display_name
     user&.display_name || buyer_name
@@ -74,6 +82,11 @@ class Purchase < ApplicationRecord
     self.seen_price_cents = wish.price_cents
     self.seen_link = wish.link
     self.seen_quantity = wish.quantity
+  end
+
+  def tracking_works
+    problem = tracking_info&.problem
+    errors.add(:base, "That tracking #{problem}.") if problem
   end
 
   def not_your_own_wish

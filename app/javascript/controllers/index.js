@@ -6,6 +6,9 @@ import { application } from "./application"
 import ColorPickerController from "./color_picker_controller"
 application.register("color-picker", ColorPickerController)
 
+import PopoverFormController from "./popover_form_controller"
+application.register("popover-form", PopoverFormController)
+
 import ClipboardController from "./clipboard_controller"
 application.register("clipboard", ClipboardController)
 

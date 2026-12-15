@@ -79,4 +79,50 @@ class GiftProgressTest < ActionDispatch::IntegrationTest
     get shopping_path
     assert_select "#{wish_card(wishes(:slippers))} .progress-step[aria-pressed=true]", text: "In cart"
   end
+
+  test "a tracking number becomes a link on Shopping, and moves it to Ordered" do
+    sign_in @sarah
+    patch wish_purchase_path(@socks), params: { tracking: "1z999aa10123456784" }, headers: { "Referer" => shopping_url }
+    assert_redirected_to shopping_url
+    @purchase.reload
+    assert_equal [ "1Z999AA10123456784", "ordered" ], [ @purchase.tracking, @purchase.progress ]
+    follow_redirect!
+    assert_select ".flash-notice", text: /Tracking saved for Wool socks/
+    assert_select "#{wish_card(@socks)} a.tracking-link[href=?][rel~=noreferrer]", "https://www.ups.com/track?tracknum=1Z999AA10123456784",
+                  text: /UPS 1Z999AA10123456784/
+
+    patch wish_purchase_path(@socks), params: { tracking: "" }
+    assert_nil @purchase.reload.tracking
+    assert @purchase.ordered?, "taking it off doesn't move it back"
+  end
+
+  test "a number we don't recognise is shown to copy; arrived gifts keep theirs" do
+    @purchase.update!(tracking: "TBA123456", progress: :arrived)
+    sign_in @sarah
+    get shopping_path
+    assert_select "#{wish_card(@socks)} .tracking-copy code", text: "TBA123456"
+    assert_select "#{wish_card(@socks)} a.tracking-link", count: 0
+  end
+
+  test "Add tracking only while it's in the cart or ordered" do
+    @purchase.update!(progress: :wrapped)
+    sign_in @sarah
+    get shopping_path
+    assert_select "#{wish_card(@socks)} .tracking-line", count: 0
+  end
+
+  test "a link that isn't a web address is refused" do
+    sign_in @sarah
+    patch wish_purchase_path(@socks), params: { tracking: "javascript:alert(1)" }
+    assert_match(/http/, flash[:alert])
+    assert_nil @purchase.reload.tracking
+    assert @purchase.in_cart?
+  end
+
+  test "only your own gift's tracking" do
+    sign_in @admin
+    patch wish_purchase_path(@socks), params: { tracking: "1Z999AA10123456784" }
+    assert_response :not_found
+    assert_nil @purchase.reload.tracking
+  end
 end

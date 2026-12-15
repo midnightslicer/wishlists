@@ -4,7 +4,7 @@
     refuses to be built for them). Locals: status (WishStatus), scope
     (optional, keeps popover ids apart when a wish is on a page twice),
     track (optional: your Purchase, for its In cart / Ordered / Arrived /
-    Wrapped steps on Shopping);
+    Wrapped steps and its tracking number or link, on Shopping);
     @members is everyone in the space. %>
 <% wish = status.wish
    mine = status.mine
@@ -52,6 +52,43 @@
           <% end %>
         <% end %>
       </div>
+      <% info = track.tracking_info
+         tracking_id = "tracking_#{ids}" %>
+      <% if info || track.in_cart? || track.ordered? %>
+        <div class="tracking-line">
+          <% if info %>
+            <span class="tracking-label"><%= icon(:truck) %>
+              <% if info.url %>
+                <%= link_to info.url, class: "tracking-link", target: "_blank", rel: "noopener noreferrer" do %><span><%= info.label %></span><%= icon(:external) %><% end %>
+              <% else %>
+                <span class="tracking-copy" data-controller="clipboard">
+                  <code data-clipboard-target="source"><%= info.label %></code>
+                  <button type="button" class="btn btn-quiet btn-small" data-clipboard-target="button" data-action="clipboard#copy">Copy</button>
+                </span>
+              <% end %>
+            </span>
+            <button type="button" class="btn btn-quiet btn-small btn-icon" popovertarget="<%= tracking_id %>" aria-label="Change tracking for <%= wish.name %>"><%= icon(:pencil) %></button>
+          <% else %>
+            <button type="button" class="btn btn-quiet btn-small tracking-add" popovertarget="<%= tracking_id %>"><%= icon_label(:plus, "Add tracking") %></button>
+          <% end %>
+          <div class="buy-popover tracking-popover" id="<%= tracking_id %>" popover role="dialog" aria-labelledby="<%= tracking_id %>_title"
+               data-controller="popover-form" data-action="turbo:submit-end->popover-form#closeOnSuccess">
+            <h3 id="<%= tracking_id %>_title"><%= icon(:truck) %>Tracking for <%= wish.name %></h3>
+            <%= form_with url: wish_purchase_path(wish), method: :patch do |f| %>
+              <div class="form-field">
+                <%= label_tag "#{tracking_id}_field", "Tracking number or link" %>
+                <%= text_field_tag :tracking, track.tracking, id: "#{tracking_id}_field", maxlength: 2000, autocomplete: "off", autofocus: true,
+                                   autocapitalize: "off", spellcheck: false, placeholder: "1Z999AA10123456784 or a link" %>
+              </div>
+              <p class="buy-popover-hint">Paste the link from your order, or type the number: UPS, USPS and FedEx numbers turn into links.<% if info %> Empty the box to take it off.<% elsif track.in_cart? %> Saving it moves this to Ordered.<% end %></p>
+              <div class="form-actions">
+                <button type="button" class="btn btn-quiet btn-small" popovertarget="<%= tracking_id %>" popovertargetaction="hide">Never mind</button>
+                <%= button_tag type: "submit", class: "btn btn-primary btn-small" do %><%= icon_label(:check, "Save") %><% end %>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
     <% end %>
   </div>
   <div class="wish-actions">

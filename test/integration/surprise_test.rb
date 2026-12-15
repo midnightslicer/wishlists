@@ -10,11 +10,12 @@ class SurpriseTest < ActionDispatch::IntegrationTest
   end
 
   test "the owner's own pages show nothing about purchases" do
+    purchases(:sarah_socks).update!(progress: :ordered, tracking: "1Z999AA10123456784")
     sign_in @owner
     [ root_path, wishes_path, edit_wish_path(@socks), shopping_path, account_root_path ].each do |path|
       get path
       assert_response :success, path
-      assert_no_match(/Bought by|up for grabs|still to get|All bought|You're getting|Already bought|in cart|ordered|arrived|wrapped/i, page_text, path)
+      assert_no_match(/Bought by|up for grabs|still to get|All bought|You're getting|Already bought|in cart|ordered|arrived|wrapped|tracking|1Z999/i, page_text, path)
       assert_select wish_card(@socks) + " .wish-status", 0, path
     end
   end
@@ -44,13 +45,16 @@ class SurpriseTest < ActionDispatch::IntegrationTest
   end
 
   test "you can't buy from, un-buy on, or move along gifts on your own list" do
-    purchases(:sarah_socks).update!(progress: :wrapped)
+    purchases(:sarah_socks).update!(progress: :wrapped, tracking: "1Z999AA10123456784")
     sign_in @owner
     post wish_purchase_path(@socks)
     assert_response :not_found
     patch wish_purchase_path(@socks), params: { progress: "in_cart" }
     assert_response :not_found
+    patch wish_purchase_path(@socks), params: { tracking: "" }
+    assert_response :not_found
     assert purchases(:sarah_socks).reload.wrapped?
+    assert purchases(:sarah_socks).tracking
     delete wish_purchase_path(@socks)
     assert_response :not_found
     assert_equal 1, @socks.purchases.count

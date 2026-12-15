@@ -56,17 +56,30 @@ class PurchasesController < ApplicationController
     redirect_back_or_to person_path(@wish.user), notice: bought_message(buyer, quantity)
   end
 
-  # PATCH /wishes/:wish_id/purchase: how far along your gift is (in cart,
-  # ordered, arrived, wrapped), from Shopping. Only your own: one you marked
-  # for someone else is theirs to keep track of.
+  # PATCH /wishes/:wish_id/purchase, from Shopping: how far along your gift
+  # is (`progress`: in cart, ordered, arrived, wrapped), or its `tracking`
+  # number or link (blank takes it off). Only your own: one you marked for
+  # someone else is theirs to keep track of.
   def update
     purchase = @wish.purchases.find_by(user: current_user) or return not_found
-    return not_found unless Purchase.progresses.key?(params[:progress].to_s)
+
+    if params.key?(:tracking)
+      purchase.tracking = params[:tracking].to_s
+      # Something with a tracking number has been ordered.
+      purchase.progress = :ordered if purchase.tracking && purchase.in_cart?
+    else
+      return not_found unless Purchase.progresses.key?(params[:progress].to_s)
+
+      purchase.progress = params[:progress]
+    end
 
     # Not a new look at the wish (see Purchase), and not a change to it.
-    purchase.progress = params[:progress]
-    purchase.save!(touch: false)
-    redirect_back_or_to shopping_path, notice: progress_message(purchase), status: :see_other
+    if purchase.save(touch: false)
+      notice = params.key?(:tracking) ? tracking_message(purchase) : progress_message(purchase)
+      redirect_back_or_to shopping_path, notice: notice, status: :see_other
+    else
+      redirect_back_or_to shopping_path, alert: purchase.errors.full_messages.to_sentence, status: :see_other
+    end
   end
 
   # DELETE /wishes/:wish_id/purchase: "Never mind". With purchase_id, takes
@@ -142,6 +155,14 @@ class PurchasesController < ApplicationController
     when "arrived" then "#{@wish.name} arrived. Hide it somewhere good."
     when "wrapped" then "#{@wish.name} is wrapped and ready."
     else "#{@wish.name} is back in your cart."
+    end
+  end
+
+  def tracking_message(purchase)
+    if purchase.tracking
+      "Tracking saved for #{@wish.name}."
+    else
+      "Took the tracking off #{@wish.name}."
     end
   end
 
