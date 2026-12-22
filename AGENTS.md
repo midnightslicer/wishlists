@@ -185,7 +185,9 @@ password `wishlists-dev-123`.
   it to once each). Both daily jobs run from `config/recurring.yml`, in
   production only; previews are at `/rails/mailers`. Sign-in links and resets only ever go to
   addresses with an account. **Never email anyone about a purchase.**
-- `app/assets/stylesheets/application.css`: all styling. The class vocabulary
+- `app/assets/stylesheets/application.css`: only Wishlists' own styles,
+  loaded after `hearth.css` (the `hearth_ui` gem). A change every Hearth
+  app should have goes in the gem. The class vocabulary of the two together
   is the contract with the views; reuse it rather than inventing classes:
   - shell: `nav`/`nav-inner`/`nav-brand`/`nav-links`/`nav-user`, the account
     menu `user-menu` (closed by the `menu` controller), `container`,
