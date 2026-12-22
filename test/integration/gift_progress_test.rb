@@ -108,7 +108,7 @@ class GiftProgressTest < ActionDispatch::IntegrationTest
     @purchase.update!(progress: :wrapped)
     sign_in @sarah
     get shopping_path
-    assert_select "#{wish_card(@socks)} .tracking-line", count: 0
+    assert_select "#{wish_card(@socks)} .tracking-line:not(.paid-line)", count: 0
   end
 
   test "a link that isn't a web address is refused" do

@@ -11,6 +11,9 @@
 #
 # It's a copy of the wish, so My list can show it without ever looking at
 # purchases (see "The surprise rule" in AGENTS.md).
+#
+# `paid_cents` is what the buyer paid for each one, kept for their archive.
+# Never show it to the receiver.
 class Gift < ApplicationRecord
   include LinkHost
 
@@ -35,7 +38,8 @@ class Gift < ApplicationRecord
     transaction do
       purchase = Purchase.find_by(id: purchase.id) or next
       wish = purchase.wish
-      from = { giver: purchase.user, giver_name: purchase.buyer_display_name, bought: purchase.user_id.present? }
+      from = { giver: purchase.user, giver_name: purchase.buyer_display_name, bought: purchase.user_id.present?,
+               paid_cents: purchase.paid_cents }
 
       # They'd already said they got it, without picking who from: fill that
       # in rather than listing the same gift twice.
@@ -72,7 +76,7 @@ class Gift < ApplicationRecord
         Purchase.none
       end
       if (purchase = theirs.first)
-        gift.update!(bought: giver.present?, used_purchase: remember(purchase, quantity))
+        gift.update!(bought: giver.present?, paid_cents: purchase.paid_cents, used_purchase: remember(purchase, quantity))
         purchase.used_up!(quantity)
       end
       wish.got!(quantity)

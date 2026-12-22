@@ -102,7 +102,10 @@ password `wishlists-dev-123`.
     the buyer's only: `Tracking` reads it (links stay as pasted, https
     added; UPS, USPS and FedEx numbers get the carrier's page; anything
     else is shown to copy). Saving one on a gift still in the cart moves
-    it to `ordered`.
+    it to `ordered`. `paid_cents` (optional) is what they paid for each one,
+    the buyer's only too: `cost_cents` uses it over the list price in their
+    totals, and it's copied to `Gift` for their archive (never render it on
+    the receiver's).
   - `Gift` (the archive: a copy of a wish that's been given, `user` got it,
     `giver`/`giver_name` gave it). Made by `Gift.give!` (the buyer's **Given**
     on Shopping, or `GiveDueGiftsJob` on `Purchase#gives_itself_on`: January 31
@@ -152,7 +155,7 @@ password `wishlists-dev-123`.
   - `PeopleController#show` (`/people/:id`): someone else's list in your
     space (your own redirects to `/wishes`; another space's is a 404).
   - `PurchasesController`: `POST/DELETE /wishes/:wish_id/purchase` (`buyer`, `buyer_name`,
-    and how many more they got), `PATCH` (`progress` or `tracking`, your
+    and how many more they got), `PATCH` (`progress`, `tracking` or `paid`, your
     own purchase only) and `GET /shopping` (what you've bought, under a row of links to
     everyone else's list and a count of gifts at each step; each card has
     the In cart / Ordered / Arrived / Wrapped steps).
@@ -206,7 +209,7 @@ password `wishlists-dev-123`.
     `member-list` > `member-row`; `profile-header`; `shopping-group` >
     `shopping-person` + `shopping-subtotal`; `progress-summary` and
     `progress-steps` > `progress-step` (`is-done`, `aria-pressed`),
-    `tracking-line` (`tracking-link`, `tracking-copy`, `tracking-popover`) on Shopping.
+    `tracking-line` (`tracking-link`, `tracking-copy`, `tracking-popover`; `paid-line` and `paid-popover` for what you paid) on Shopping.
   - shared: `status-chip status-planned|in_progress|undone|completed`,
     `empty-state`, `empty-hint`, `section-title`, `table-wrap`,
     `table-actions`, `admin-tabs`, backups (`restore-card` on the setup

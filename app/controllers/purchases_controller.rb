@@ -14,7 +14,7 @@ class PurchasesController < ApplicationController
     purchases.select! { |purchase| purchase.wish.user.space_id == current_space.id }
     @groups = purchases.group_by { |purchase| purchase.wish.user }
                        .sort_by { |person, _| person.display_name.downcase }
-    @total_cents = purchases.sum { |purchase| purchase.wish.price_cents * purchase.quantity }
+    @total_cents = purchases.sum(&:cost_cents)
     # Everyone else's list, one tap away.
     @members = current_space.members_by_name.with_attached_avatar.to_a
     @others = @members.reject { |person| person.id == current_user.id }
@@ -61,7 +61,7 @@ class PurchasesController < ApplicationController
 
   # PATCH /wishes/:wish_id/purchase, from Shopping: how far along your gift
   # is (`progress`: in cart, ordered, arrived, wrapped), or its `tracking`
-  # number or link (blank takes it off). Only your own: one you marked for
+  # number or link, or what you `paid` for each (blank takes either off). Only your own: one you marked for
   # someone else is theirs to keep track of.
   def update
     purchase = @wish.purchases.find_by(user: current_user) or return not_found
@@ -70,6 +70,8 @@ class PurchasesController < ApplicationController
       purchase.tracking = params[:tracking].to_s
       # Something with a tracking number has been ordered.
       purchase.progress = :ordered if purchase.tracking && purchase.in_cart?
+    elsif params.key?(:paid)
+      purchase.paid = params[:paid].to_s
     else
       return not_found unless Purchase.progresses.key?(params[:progress].to_s)
 
@@ -78,7 +80,10 @@ class PurchasesController < ApplicationController
 
     # Not a new look at the wish (see Purchase), and not a change to it.
     if purchase.save(touch: false)
-      notice = params.key?(:tracking) ? tracking_message(purchase) : progress_message(purchase)
+      notice = if params.key?(:tracking) then tracking_message(purchase)
+      elsif params.key?(:paid) then paid_message(purchase)
+      else progress_message(purchase)
+      end
       redirect_back_or_to shopping_path, notice: notice, status: :see_other
     else
       redirect_back_or_to shopping_path, alert: purchase.errors.full_messages.to_sentence, status: :see_other
@@ -177,6 +182,14 @@ class PurchasesController < ApplicationController
       "Tracking saved for #{@wish.name}."
     else
       "Took the tracking off #{@wish.name}."
+    end
+  end
+
+  def paid_message(purchase)
+    if purchase.paid_cents
+      "Saved what you paid for #{@wish.name}. Only you can see it."
+    else
+      "#{@wish.name} is back to its list price in your totals."
     end
   end
 

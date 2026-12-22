@@ -4,7 +4,7 @@
     refuses to be built for them). Locals: status (WishStatus), scope
     (optional, keeps popover ids apart when a wish is on a page twice),
     track (optional: your Purchase, for its In cart / Ordered / Arrived /
-    Wrapped / Given steps and its tracking number or link, on Shopping);
+    Wrapped / Given steps its tracking number or link and what you paid, on Shopping);
     @members is everyone in the space. %>
 <% wish = status.wish
    mine = status.mine
@@ -93,6 +93,7 @@
           </div>
         </div>
       <% end %>
+      <%= render "purchases/paid", purchase: track, id: "paid_#{ids}" %>
     <% end %>
   </div>
   <div class="wish-actions">

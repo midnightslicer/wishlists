@@ -14,6 +14,7 @@
           <div class="wish-status">
             <% if for_buyer %>
               <span class="status-chip status-completed"><%= icon(:party) %>Given to <%= gift.user.display_name %></span>
+              <% if gift.paid_cents %><span class="status-chip status-planned"><%= icon(:dollar) %>You paid <%= money(gift.paid_cents) %><%= " each" if gift.quantity > 1 %></span><% end %>
             <% elsif gift.giver_display_name %>
               <span class="status-chip status-completed"><%= icon(:gift) %>From <%= gift.giver_display_name %></span>
             <% end %>

@@ -1578,7 +1578,9 @@ a.person-card-link:hover { text-decoration: none; }
 .tracking-copy { display: inline-flex; align-items: center; gap: 0.25rem; min-width: 0; }
 .tracking-copy code { font-family: var(--font-mono); color: var(--text); overflow-wrap: anywhere; }
 .tracking-line > form, .tracking-copy form { display: contents; }
-.tracking-popover .form-field { margin: 0 0 0.75rem; }
+.tracking-popover .form-field, .paid-popover .form-field { margin: 0 0 0.75rem; }
+.paid-popover input { width: 100%; }
+.tracking-label strong { color: var(--text); font-variant-numeric: tabular-nums; }
 .tracking-popover input { width: 100%; font-family: var(--font-mono); font-size: 0.875rem; }
 .progress-step[aria-pressed="true"] { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); cursor: default; }
 
@@ -1759,6 +1761,7 @@ form[aria-busy="true"] .btn {
   .wish-list:not(.is-own) .progress-steps { grid-column: 1 / -1; grid-row: 4; margin-top: 0.25rem; }
   .wish-list:not(.is-own) .given-line { grid-column: 1 / -1; grid-row: 5; margin-top: 0; }
   .wish-list:not(.is-own) .tracking-line { grid-column: 1 / -1; grid-row: 6; margin-top: 0.125rem; }
+  .wish-list:not(.is-own) .paid-line { grid-row: 7; }
   /* All five steps on one row: icon over word. */
   .progress-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .progress-step { flex-direction: column; justify-content: center; gap: 0.125rem; min-height: 44px; padding: 0.25rem 0.125rem; }

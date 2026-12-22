@@ -42,6 +42,9 @@ container; deploy it with Docker Compose or Kamal.
   everything you've bought, by person, with totals. If
   someone takes a wish you bought off their list, it stays on your shopping
   list (marked) until you tap Never mind.
+- **Add what you paid** on Shopping, if it wasn't the list price: your totals
+  use it, so you can see what you're really spending on each person. Only you
+  see it, there and in your archive.
 - **Given**, the last step on Shopping, takes a gift off their list and moves
   it to an archive: yours on Shopping, and theirs on My list with your name on
   it. It's the only thing a buyer can show the person they bought for, so it

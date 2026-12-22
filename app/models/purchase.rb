@@ -11,7 +11,8 @@
 # `progress` is how far along the gift is (in cart, ordered, arrived,
 # wrapped), for the buyer's own keeping track on Shopping. Like everything
 # about a purchase, the wish's owner never sees it. So is `tracking`, a
-# number or link to follow its delivery (see Tracking).
+# number or link to follow its delivery (see Tracking), and `paid_cents`,
+# what they actually paid for each one, if they've said.
 #
 # Once it's given, it becomes a Gift (the archive) and this row goes.
 class Purchase < ApplicationRecord
@@ -28,6 +29,9 @@ class Purchase < ApplicationRecord
   validates :quantity, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: Wish::MAX_QUANTITY }
   validates :wish_id, uniqueness: { scope: :user_id }, if: :user_id
   validates :buyer_name, length: { maximum: 60 }
+  validates :paid_cents, numericality: { greater_than_or_equal_to: 0, less_than: Wish::MAX_PRICE_CENTS,
+                                         message: "should be less than $1,000,000" }, allow_nil: true
+  validate :paid_was_readable
   validate :one_buyer
   validate :not_your_own_wish
   validate :same_space
@@ -68,6 +72,19 @@ class Purchase < ApplicationRecord
   # The tracking number or link, read (Tracking), or nil.
   def tracking_info
     Tracking.new(tracking) if tracking
+  end
+
+  # The "what you paid" box, for each one. Blank goes back to the list price.
+  def paid=(value)
+    cents = Price.read(value)
+    @paid_unreadable = cents == :unreadable
+    self.paid_cents = cents unless @paid_unreadable
+  end
+
+  # What this gift costs its buyer, for their totals: what they paid, or the
+  # list price until they say.
+  def cost_cents
+    (paid_cents || wish.price_cents) * quantity
   end
 
   # The day this gift looks to be for: Christmas if it was bought from
@@ -116,6 +133,10 @@ class Purchase < ApplicationRecord
     self.seen_price_cents = wish.price_cents
     self.seen_link = wish.link
     self.seen_quantity = wish.quantity
+  end
+
+  def paid_was_readable
+    errors.add(:base, "What you paid should be a number, like 24.99.") if @paid_unreadable
   end
 
   def tracking_works

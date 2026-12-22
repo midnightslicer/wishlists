@@ -72,13 +72,9 @@ class Wish < ApplicationRecord
 
   def price=(value)
     @price_input = value.to_s
-    cleaned = @price_input.delete("$,  ")
-    self.price_cents =
-      if cleaned.empty? then nil
-      elsif cleaned.match?(/\A\d+(\.\d{0,2})?\z|\A\.\d{1,2}\z/) then (BigDecimal(cleaned.sub(/\A\./, "0.")) * 100).to_i
-      else @price_unreadable = true
-           nil
-      end
+    cents = Price.read(@price_input)
+    @price_unreadable = cents == :unreadable
+    self.price_cents = @price_unreadable ? nil : cents
   end
 
   def listed?

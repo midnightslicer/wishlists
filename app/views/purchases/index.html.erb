@@ -59,7 +59,7 @@
       <h2 class="shopping-person">
         <%= person_avatar(person) %>
         <%= link_to "For #{person.display_name}", person_path(person) %>
-        <span class="shopping-subtotal"><%= money(purchases.sum { |purchase| purchase.wish.price_cents * purchase.quantity }) %></span>
+        <span class="shopping-subtotal"><%= money(purchases.sum(&:cost_cents)) %></span>
       </h2>
       <ul class="wish-list">
         <% purchases.sort_by { |purchase| purchase.wish.name.downcase }.each do |purchase| %>
