@@ -187,7 +187,9 @@ password `wishlists-dev-123`.
   addresses with an account. **Never email anyone about a purchase.**
 - `app/assets/stylesheets/application.css`: only Wishlists' own styles,
   loaded after `hearth.css` (the `hearth_ui` gem). A change every Hearth
-  app should have goes in the gem. The class vocabulary of the two together
+  app should have goes in the gem. Everything that moves has a
+  reduced-motion version (a fade, or still) at the end of the file;
+  `ReducedMotionTest` finds what's missing. The class vocabulary of the two together
   is the contract with the views; reuse it rather than inventing classes:
   - shell: `nav`/`nav-inner`/`nav-brand`/`nav-links`/`nav-user`, the account
     menu `user-menu` (closed by the `menu` controller), `container`,

@@ -568,11 +568,20 @@ body.christmas::before {
    and the lights stay lit. */
 @media (prefers-reduced-motion: reduce) {
   .snow { display: none; }
+  @keyframes snow-fall { }
+  @keyframes snow-sway { }
   .xmas-lights span::after { animation: none; }
 }
 
-/* ---------- Reduced motion ---------- */
+/* ---------- Reduced motion ----------
+ * Things fade instead of moving. Hearth does its own; this is the same for
+ * Wishlists' own motion, and test/reduced_motion_test.rb finds what's missing.
+ */
 @media (prefers-reduced-motion: reduce) {
-  .btn:hover, .person-card:hover, .wish-card:hover, .shop-list-chip:hover { transform: none; }
-  .wish-card.is-lifted { rotate: 0deg; }
+  :is(.wish-card, .shop-list-chip):hover,
+  .shop-list-chip:hover .person-avatar,
+  .wish-link:hover .icon { transform: none; }
+  .gift-archive > summary .icon-chevron-down { transition: none; }
+  .wish-card.is-lifted { rotate: 0deg; scale: 1; }
+  .wish-card.is-lifted, .wish-card.is-lifted.is-settling { transition: none; }
 }
