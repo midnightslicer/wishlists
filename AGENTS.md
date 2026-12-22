@@ -103,6 +103,18 @@ password `wishlists-dev-123`.
     added; UPS, USPS and FedEx numbers get the carrier's page; anything
     else is shown to copy). Saving one on a gift still in the cart moves
     it to `ordered`.
+  - `Gift` (the archive: a copy of a wish that's been given, `user` got it,
+    `giver`/`giver_name` gave it). Made by `Gift.give!` (the buyer's **Given**
+    on Shopping, or `GiveDueGiftsJob` on `Purchase#gives_itself_on`: January 31
+    for Christmas, 30 days after a birthday, whichever is
+    later; never while it's `in_cart`, unless the buyer is a typed name,
+    which has no steps) and `Gift.receive!` (the owner's **Got it** on My list). Both
+    remove the purchase and call `Wish#got!`, which lowers the quantity or
+    takes the wish off. `bought` marks ones really bought by `giver` here;
+    only those show in the giver's archive, since who the owner says it's
+    from is their private note. `received` marks the owner's own "Got it",
+    which `put_back!` undoes (bringing back `used_purchase`); a gift a buyer
+    gave can't be undone, since the receiver has seen it.
   - `WishStatus` (a buyer's view of one wish: bought, remaining, `mine`,
     `max_for_viewer`). It **raises if built for the wish's owner**.
   - `Invitation` (`HearthAuth::Invitable` with `invitation_group :space`:
@@ -145,6 +157,9 @@ password `wishlists-dev-123`.
     everyone else's list and a count of gifts at each step; each card has
     the In cart / Ordered / Arrived / Wrapped steps).
     `set_wish` only finds wishes in your space that aren't yours.
+    `POST .../purchase/give` marks yours given.
+  - `ReceivedGiftsController` (`POST /wishes/:wish_id/received`): "Got it" on
+    your own wish. Says the same whether or not anyone had bought it.
   - `SpaceInvitationsController` (`/space/invitations`, organizers and
     admins, always `current_space`): the invite form with "Waiting to join"
     under it. Organizers reach it from "Invite someone" on Everyone. There's
@@ -161,8 +176,11 @@ password `wishlists-dev-123`.
   is read at send time (`:app_smtp` delivery method), so settings changes
   apply without a restart; email links use `AppSettings.url_options`. The
   settings page never renders the saved SMTP password. Email is only sent
-  for invitations, sign-in links, password resets (Devise, `deliver_later`)
-  and the admin's test email. Sign-in links and resets only ever go to
+  for invitations, sign-in links, password resets (Devise, `deliver_later`),
+  the admin's test email, and `NudgeMailer` (`NudgeWishlistsJob`: update your
+  list, 60 days before Christmas and your birthday; `users.*_nudged_on` keeps
+  it to once each). Both daily jobs run from `config/recurring.yml`, in
+  production only; previews are at `/rails/mailers`. Sign-in links and resets only ever go to
   addresses with an account. **Never email anyone about a purchase.**
 - `app/assets/stylesheets/application.css`: all styling. The class vocabulary
   is the contract with the views; reuse it rather than inventing classes:
@@ -225,6 +243,9 @@ either way). In practice:
 - Only `PeopleController` (other people's lists) and `PurchasesController`
   (your own shopping) load purchases, through `WishStatus`, which refuses the
   owner. Don't render `wish.purchases` anywhere else.
+- The one exception is a gift that's been **given**: it's a `Gift`, a copy, so
+  My list can show it without reading purchases. Only the receiver and the
+  buyer see it, never anyone else looking at the list.
 - `HomeController` counts what's up for grabs for other people only.
 - Admin pages show who's in a space, never lists or purchases.
 - `test/integration/surprise_test.rb` checks every page the owner can reach;

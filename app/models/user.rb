@@ -21,6 +21,9 @@ class User < ApplicationRecord
   # Gifts this person marked as bought by someone else ("Nana bought this").
   has_many :purchases_recorded, class_name: "Purchase", foreign_key: :recorded_by_id,
                                 inverse_of: :recorded_by, dependent: :nullify
+  # The archive (Gift): what they got, and what they gave.
+  has_many :gifts_received, class_name: "Gift", inverse_of: :user, dependent: :delete_all
+  has_many :gifts_given, class_name: "Gift", foreign_key: :giver_id, inverse_of: :giver, dependent: :nullify
   has_many :invitations_sent, class_name: "Invitation", foreign_key: :invited_by_id, dependent: :nullify
 
   validates :display_name, presence: true, length: { maximum: 60 }
@@ -49,11 +52,15 @@ class User < ApplicationRecord
 
   # Days until their next birthday (0 on the day), or nil without one.
   def days_to_birthday(today = Date.current)
+    (next_birthday(today) - today).to_i if birthday
+  end
+
+  # Their next birthday, counting today, or nil without one.
+  def next_birthday(today = Date.current)
     return unless birthday
 
-    next_one = birthday_in(today.year)
-    next_one = birthday_in(today.year + 1) if next_one < today
-    (next_one - today).to_i
+    this_year = birthday_in(today.year)
+    this_year < today ? birthday_in(today.year + 1) : this_year
   end
 
   # Sharing your list with anyone who has the link (SharedListsController).

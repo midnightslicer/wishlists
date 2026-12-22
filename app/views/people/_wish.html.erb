@@ -4,7 +4,7 @@
     refuses to be built for them). Locals: status (WishStatus), scope
     (optional, keeps popover ids apart when a wish is on a page twice),
     track (optional: your Purchase, for its In cart / Ordered / Arrived /
-    Wrapped steps and its tracking number or link, on Shopping);
+    Wrapped / Given steps and its tracking number or link, on Shopping);
     @members is everyone in the space. %>
 <% wish = status.wish
    mine = status.mine
@@ -51,7 +51,11 @@
             <%= icon({ "in_cart" => :shopping_cart, "ordered" => :truck, "arrived" => :package, "wrapped" => :gift }.fetch(step)) %><span><%= step.humanize %></span>
           <% end %>
         <% end %>
+        <%= render "purchases/give", purchase: track, id: "give_#{ids}" %>
       </div>
+      <% if (gives_on = track.gives_itself_on) %>
+        <p class="given-line">Marked given on its own on <%= gives_on.strftime("%B %-d") %>, and <%= wish.user.display_name %> will see it then.</p>
+      <% end %>
       <% info = track.tracking_info
          tracking_id = "tracking_#{ids}" %>
       <% if info || track.in_cart? || track.ordered? %>

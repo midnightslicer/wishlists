@@ -20,6 +20,9 @@ class PurchasesController < ApplicationController
     @others = @members.reject { |person| person.id == current_user.id }
     @wish_counts = Wish.listed.where(user_id: @others.map(&:id)).group(:user_id).count
     @open_counts = current_space.open_wish_counts(viewer: current_user)
+    # The archive: what you bought that's been given.
+    @given = current_user.gifts_given.bought.newest_first.includes(user: { avatar_attachment: :blob })
+                         .where(user_id: @others.map(&:id)).to_a
   end
 
   # POST /wishes/:wish_id/purchase: "Bought". `buyer` is "me" (the
@@ -80,6 +83,17 @@ class PurchasesController < ApplicationController
     else
       redirect_back_or_to shopping_path, alert: purchase.errors.full_messages.to_sentence, status: :see_other
     end
+  end
+
+  # POST /wishes/:wish_id/purchase/give, from Shopping: you gave it. It comes
+  # off their list and into both your archives (Gift), with your name on it.
+  # The only thing here its owner gets to see.
+  def give
+    purchase = @wish.purchases.find_by(user: current_user) or return not_found
+    person = @wish.user
+    Gift.give!(purchase)
+    redirect_to shopping_path, notice: "Given! #{@wish.name} is in your archive, and #{person.display_name} can see it's from you.",
+                               status: :see_other
   end
 
   # DELETE /wishes/:wish_id/purchase: "Never mind". With purchase_id, takes

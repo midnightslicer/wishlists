@@ -1,0 +1,5 @@
+Hi <%= @user.display_name %>,
+
+Your birthday is about two months away (<%= @date.strftime("%B %-d") %>), and people may be starting to shop.
+
+<%= render "nudge_mailer/list" %>

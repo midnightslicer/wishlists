@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_120100) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -37,6 +37,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "gifts", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "giver_id"
+    t.string "giver_name"
+    t.integer "wish_id"
+    t.string "name", null: false
+    t.integer "price_cents", null: false
+    t.string "link"
+    t.integer "quantity", default: 1, null: false
+    t.date "given_on", null: false
+    t.boolean "bought", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.boolean "received", default: false, null: false
+    t.json "used_purchase"
+    t.index ["giver_id"], name: "index_gifts_on_giver_id"
+    t.index ["user_id"], name: "index_gifts_on_user_id"
+    t.index ["wish_id"], name: "index_gifts_on_wish_id"
   end
 
   create_table "invitations", force: :cascade do |t|
@@ -141,6 +161,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "share_token"
+    t.date "christmas_nudged_on"
+    t.date "birthday_nudged_on"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
     t.index ["share_token"], name: "index_users_on_share_token", unique: true
@@ -165,6 +187,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "gifts", "users"
+  add_foreign_key "gifts", "users", column: "giver_id"
+  add_foreign_key "gifts", "wishes"
   add_foreign_key "invitations", "spaces"
   add_foreign_key "invitations", "users", column: "invited_by_id", on_delete: :nullify
   add_foreign_key "passkeys", "users"

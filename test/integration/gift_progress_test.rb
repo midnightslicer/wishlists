@@ -14,7 +14,7 @@ class GiftProgressTest < ActionDispatch::IntegrationTest
     sign_in @sarah
     get shopping_path
     card = wish_card(@socks)
-    assert_select "#{card} .progress-step", count: 4
+    assert_select "#{card} .progress-step", count: 5
     assert_select "#{card} .progress-step[aria-pressed=true]", text: "In cart"
     assert_select ".progress-summary li", text: /1 to order/
 

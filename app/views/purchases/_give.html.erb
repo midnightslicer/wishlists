@@ -1,0 +1,22 @@
+<%# The last step on Shopping, "Given": a popover that makes sure first, since
+    it's the one thing the receiver gets to see. Locals: purchase, id. %>
+<% wish = purchase.wish
+   person = wish.user.display_name %>
+<button type="button" class="progress-step" popovertarget="<%= id %>"><%= icon(:party) %><span>Given</span></button>
+<div class="buy-popover give-popover" id="<%= id %>" popover role="dialog" aria-labelledby="<%= id %>_title"
+     data-controller="popover-form" data-action="turbo:submit-end->popover-form#closeOnSuccess">
+  <h3 id="<%= id %>_title"><%= icon(:party) %>Did you give <%= person %> <%= wish.name %>?</h3>
+  <p>Once it's given:</p>
+  <ul>
+    <li><% if purchase.quantity < wish.quantity && wish.listed? %><%= purchase.quantity %> of the <%= wish.quantity %> they wanted comes off <%= possessive(person) %> wishlist.<% else %>It's removed from <%= possessive(person) %> wishlist.<% end %></li>
+    <li><strong><%= person %> will see it</strong>, and that it's from you.</li>
+    <li>It moves to your archive at the bottom of Shopping.</li>
+  </ul>
+  <p class="buy-popover-hint">This can't be undone, so wait until they've opened it.</p>
+  <%= form_with url: give_wish_purchase_path(wish), method: :post do %>
+    <div class="form-actions">
+      <button type="button" class="btn btn-quiet btn-small" popovertarget="<%= id %>" popovertargetaction="hide">Not yet</button>
+      <%= button_tag type: "submit", class: "btn btn-primary btn-small" do %><%= icon_label(:check, "Yes, it's given") %><% end %>
+    </div>
+  <% end %>
+</div>

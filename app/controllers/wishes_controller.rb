@@ -5,8 +5,8 @@ class WishesController < ApplicationController
   before_action :set_wish, only: [ :edit, :update, :destroy ]
 
   def index
-    @wishes = current_user.listed_wishes.to_a
     @wish = current_user.wishes.new
+    load_list
   end
 
   def new
@@ -24,7 +24,7 @@ class WishesController < ApplicationController
     if @wish.save
       redirect_to wishes_path, notice: "Added #{@wish.name} to your list."
     else
-      @wishes = current_user.listed_wishes.to_a
+      load_list
       render :index, status: :unprocessable_content
     end
   end
@@ -47,6 +47,14 @@ class WishesController < ApplicationController
   end
 
   private
+
+  # Gifts are what's been given (or what you said you got), never what's
+  # only been bought: the archive on your list is safe to show you.
+  def load_list
+    @wishes = current_user.listed_wishes.to_a
+    @received = current_user.gifts_received.newest_first.includes(:giver).to_a
+    @members = current_space.members_by_name.where.not(id: current_user.id).to_a
+  end
 
   def set_wish
     @wish = current_user.listed_wishes.find_by(id: params[:id]) or not_found

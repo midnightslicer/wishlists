@@ -1,0 +1,33 @@
+<%# "I got this" on your own wish: a popover asking who gave it (up to you).
+    Same for every wish: it must never hint at whether anyone bought it.
+    Locals: wish; @members is everyone else in the space. %>
+<% id = "got_#{dom_id(wish)}" %>
+<button type="button" class="btn btn-quiet btn-small got-button" popovertarget="<%= id %>" aria-label="I got <%= wish.name %>" title="I got this"><%= icon_label(:gift, "Got it") %></button>
+<div class="buy-popover" id="<%= id %>" popover role="dialog" aria-labelledby="<%= id %>_title"
+     data-controller="buyer-choice" data-action="turbo:submit-end->buyer-choice#closeOnSuccess">
+  <h3 id="<%= id %>_title"><%= icon(:gift) %>You got <%= wish.name %>?</h3>
+  <%= form_with url: wish_received_gift_path(wish), method: :post do |f| %>
+    <div class="form-field buyer-field">
+      <%= label_tag "#{id}_giver", "Who gave it to you? (optional)" %>
+      <%= select_tag :giver,
+                     options_for_select([ [ "Leave it blank", "" ] ] + @members.map { |person| [ person.display_name, person.id ] } + [ [ "Someone else…", "name" ] ], ""),
+                     id: "#{id}_giver", data: { buyer_choice_target: "choice", action: "buyer-choice#toggleName" } %>
+    </div>
+    <div class="form-field buyer-field" data-buyer-choice-target="nameField" hidden>
+      <%= label_tag "#{id}_giver_name", "Their name" %>
+      <%= text_field_tag :giver_name, nil, id: "#{id}_giver_name", placeholder: "Type a name", maxlength: 60, autocomplete: "off",
+                         data: { buyer_choice_target: "name" } %>
+    </div>
+    <% if wish.quantity > 1 %>
+      <div class="form-row buy-quantity">
+        <%= label_tag "#{id}_quantity", "How many?" %>
+        <%= select_tag :quantity, options_for_select((1..wish.quantity).to_a, 1), id: "#{id}_quantity", class: "qty-select" %>
+      </div>
+    <% end %>
+    <p class="buy-popover-hint">It comes off your list and goes in your archive, which only you can see.</p>
+    <div class="form-actions">
+      <button type="button" class="btn btn-quiet btn-small" popovertarget="<%= id %>" popovertargetaction="hide">Never mind</button>
+      <%= button_tag type: "submit", class: "btn btn-primary btn-small" do %><%= icon_label(:check, "I got it") %><% end %>
+    </div>
+  <% end %>
+</div>

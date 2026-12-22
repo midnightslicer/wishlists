@@ -12,6 +12,8 @@
 # wrapped), for the buyer's own keeping track on Shopping. Like everything
 # about a purchase, the wish's owner never sees it. So is `tracking`, a
 # number or link to follow its delivery (see Tracking).
+#
+# Once it's given, it becomes a Gift (the archive) and this row goes.
 class Purchase < ApplicationRecord
   belongs_to :wish
   belongs_to :user, optional: true
@@ -68,12 +70,44 @@ class Purchase < ApplicationRecord
     Tracking.new(tracking) if tracking
   end
 
+  # The day this gift looks to be for: Christmas if it was bought from
+  # November 1st, their birthday if it was bought in the 60 days before.
+  # nil when it's for neither.
+  def occasion
+    occasion_and_due&.first
+  end
+
+  # When it's marked given if the buyer hasn't (GiveDueGiftsJob), or nil:
+  # the end of January for Christmas, 30 days after a birthday.
+  # Not while it's in the cart: they may never have got it. A typed name
+  # ("Nana") has no steps to move along, so it doesn't wait for one.
+  def gives_itself_on
+    occasion_and_due&.last unless in_cart? && user_id
+  end
+
+  # The receiver says they got `count` of these from this buyer.
+  def used_up!(count)
+    count >= quantity ? destroy! : update_columns(quantity: quantity - count)
+  end
+
   # "Sarah", or the typed name.
   def buyer_display_name
     user&.display_name || buyer_name
   end
 
   private
+
+  # [the day it's for, the day it's marked given]. When it could be for
+  # either, the one that's given later, so it's never given away too soon.
+  def occasion_and_due
+    bought_on = created_at.to_date
+    christmas = Date.new(bought_on.year, 12, 25)
+    birthday = wish.user.next_birthday(bought_on)
+    [
+      ([ christmas, Date.new(christmas.year + 1, 1, 31) ] if bought_on.between?(Date.new(bought_on.year, 11, 1), christmas)),
+      ([ birthday, birthday + 30 ] if birthday && birthday - bought_on <= 60)
+    ].compact.max_by(&:last)
+  end
 
   def remember_wish
     return unless wish

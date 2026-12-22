@@ -1,0 +1,31 @@
+<%# The archive: gifts that have been given, closed until you open it. Shown
+    to the person who got them (My list) and the one who bought them
+    (Shopping), and to nobody else.
+    Locals: gifts, title, hint, for_buyer (say who it was for, not from). %>
+<details class="gift-archive" id="gift-archive">
+  <summary><%= icon(:archive) %><%= title %> (<%= gifts.size %>)<%= icon(:chevron_down) %></summary>
+  <p><%= hint %></p>
+  <ul class="wish-list is-own">
+    <% gifts.each do |gift| %>
+      <li class="wish-card is-bought" id="<%= dom_id(gift) %>">
+        <div class="wish-main">
+          <h3 class="wish-name"><%= gift.name %></h3>
+          <%= render "wishes/meta", wish: gift %>
+          <div class="wish-status">
+            <% if for_buyer %>
+              <span class="status-chip status-completed"><%= icon(:party) %>Given to <%= gift.user.display_name %></span>
+            <% elsif gift.giver_display_name %>
+              <span class="status-chip status-completed"><%= icon(:gift) %>From <%= gift.giver_display_name %></span>
+            <% end %>
+            <span class="status-chip status-planned"><%= tag.time(gift.given_on.strftime("%B %-d, %Y"), datetime: gift.given_on.iso8601) %></span>
+          </div>
+        </div>
+        <% if gift.received? && !for_buyer %>
+          <div class="wish-actions">
+            <%= button_to received_gift_path(gift), method: :delete, class: "btn btn-quiet btn-small", "aria-label": "Put #{gift.name} back on my list" do %><%= icon_label(:undo, "Put it back") %><% end %>
+          </div>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</details>

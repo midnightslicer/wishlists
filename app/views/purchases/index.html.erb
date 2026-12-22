@@ -50,7 +50,7 @@
 <% if @groups.empty? %>
   <div class="empty-state">
     <span class="banner-icon"><%= icon(:shopping_bag) %></span>
-    <h2>Nothing bought yet</h2>
+    <h2><%= @given.any? ? "All given" : "Nothing bought yet" %></h2>
     <p>When you tap <strong>Bought</strong> on someone's list, it shows up here so you can keep track.</p>
   </div>
 <% else %>
@@ -68,4 +68,9 @@
       </ul>
     </section>
   <% end %>
+<% end %>
+
+<% if @given.any? %>
+  <%= render "gifts/archive", gifts: @given, title: "Given", for_buyer: true,
+             hint: "Gifts you've given. Only you see this list; each person sees what they got from you." %>
 <% end %>

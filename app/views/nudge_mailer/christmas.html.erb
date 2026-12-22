@@ -1,0 +1,3 @@
+<p>Hi <%= @user.display_name %>,</p>
+<p>Christmas is about two months away (<%= @date.strftime("%B %-d") %>), and people are starting to shop.</p>
+<%= render "nudge_mailer/list" %>

@@ -28,8 +28,9 @@ container; deploy it with Docker Compose or Kamal.
 
 - **My list** is yours: add, change, or take things off, and drag wishes
   into order (favourites first). Everyone sees your list in that order. It never shows what's
-  been bought, so it can't spoil anything. Got something already? Take it off
-  so nobody buys it twice.
+  been bought, so it can't spoil anything. Got something already? Tap **Got it**
+  so nobody buys it twice: it moves to your archive, with who gave it to you
+  if you want to note that.
 - **Everyone** shows a card for each person in your space. Tap one to see
   their list, split into *Up for grabs* and *Already bought*, with who bought
   what. Wishes with a quantity can be bought by more than one person ("2 of 3
@@ -41,6 +42,14 @@ container; deploy it with Docker Compose or Kamal.
   everything you've bought, by person, with totals. If
   someone takes a wish you bought off their list, it stays on your shopping
   list (marked) until you tap Never mind.
+- **Given**, the last step on Shopping, takes a gift off their list and moves
+  it to an archive: yours on Shopping, and theirs on My list with your name on
+  it. It's the only thing a buyer can show the person they bought for, so it
+  asks first. Nobody else sees either archive.
+- Forgot to? Gifts bought November 1 to December 25 are marked given on
+  January 31, and gifts bought in the 60 days before someone's birthday
+  30 days after it. If both fit, the later date counts. Anything still In cart
+  is left alone.
 - **Invite someone** sits at the top of Everyone for your space's organizers,
   with who's still to join on the same page.
 - Birthdays (optional, on your account page) show on your card for the month
@@ -92,8 +101,8 @@ passwords; put Caddy, Traefik or Tailscale in front to get the rest.
 ### Email
 
 Admin > Settings takes any SMTP server (your email provider, Resend, Postmark,
-Mailgun...) and has a **Send test email** button. Email is used for exactly
-two things: invitations and password resets. Nobody is ever emailed about
+Mailgun...) and has a **Send test email** button. Email is used for invitations, sign-in links and password resets, and to remind people to update
+their list 60 days before Christmas and 60 days before their birthday. Nobody is ever emailed about
 purchases. Without SMTP, invitations give you a link to pass on, and an admin
 can make a password reset link from Admin > People.
 

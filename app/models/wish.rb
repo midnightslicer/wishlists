@@ -13,8 +13,12 @@ class Wish < ApplicationRecord
   # "xn--bcher-kva.de"), so a typed word like "hello" isn't taken for a link.
   WEB_HOST = /\A(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:[a-z]{2,}|xn--[a-z0-9-]+)\z/i
 
+  include LinkHost
+
   belongs_to :user
   has_many :purchases, dependent: :delete_all
+  # Given ones (the archive) are copies: they stay when the wish goes.
+  has_many :gifts, dependent: :nullify
 
   # On the owner's list. Removed ones live on only in buyers' shopping lists.
   scope :listed, -> { where(removed_at: nil) }
@@ -92,11 +96,18 @@ class Wish < ApplicationRecord
     end
   end
 
-  # The site part of the link, for showing: "amazon.com".
-  def link_host
-    URI.parse(link).host&.delete_prefix("www.") if link
-  rescue URI::InvalidURIError
-    nil
+  # `count` of them have been given (Gift): that many fewer to want, and the
+  # last one takes it off the list. Not the owner changing their mind, so
+  # it skips `changed_at` and keeps other buyers' "changed since" quiet.
+  def got!(count)
+    if !listed?
+      destroy! unless purchases.exists?
+    elsif count >= quantity
+      take_off_list!
+    else
+      update_columns(quantity: quantity - count, updated_at: Time.current)
+      purchases.where.not(seen_quantity: nil).update_all([ "seen_quantity = MAX(seen_quantity - ?, 1)", count ])
+    end
   end
 
   private

@@ -14,7 +14,7 @@
 
 <p class="secret-note"><%= icon(:eye_off) %>
   <span>Your list never shows what's been bought, so your gifts stay a surprise.
-    Got something already? Take it off so nobody buys it twice.</span>
+    Got something already? Tap <strong>Got it</strong> so nobody buys it twice.</span>
 </p>
 
 <div class="wish-layout">
@@ -47,6 +47,7 @@
               <%= render "wishes/meta", wish: wish %>
             </div>
             <div class="wish-actions">
+              <%= render "wishes/received", wish: wish %>
               <%= link_to edit_wish_path(wish), class: "btn btn-quiet btn-icon", title: "Change it", "aria-label": "Change #{wish.name}" do %><%= icon(:pencil) %><% end %>
               <%= button_to wish_path(wish), method: :delete, class: "btn btn-quiet btn-icon btn-icon-danger", title: "Take it off my list",
                             "aria-label": "Take #{wish.name} off my list",
@@ -62,6 +63,10 @@
         <h2>Your list is empty</h2>
         <p>Add the things you'd love to get. A name and a rough price are all it takes; a link helps.</p>
       </div>
+    <% end %>
+    <% if @received.any? %>
+      <%= render "gifts/archive", gifts: @received, title: "Gifts you've got", for_buyer: false,
+                 hint: "What you've been given, and who from. Only you can see this." %>
     <% end %>
   </section>
 </div>

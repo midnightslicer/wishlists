@@ -8,7 +8,7 @@
 </div>
 
 <div class="form-card danger-zone">
-  <p>Got it already, or gone off it?</p>
+  <p>Gone off it? (If you got it, tap <strong>Got it</strong> on your list instead.)</p>
   <%= button_to wish_path(@wish), method: :delete, class: "btn btn-danger",
                 form: { data: { turbo_confirm: "Take #{@wish.name_was} off your list?" } } do %><%= icon_label(:trash, "Take it off my list") %><% end %>
 </div>

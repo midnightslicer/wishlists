@@ -51,7 +51,7 @@ export default class extends Controller {
     if (this.drag || this.pending || event.button !== 0) return
     const item = event.currentTarget
     const onGrip = event.target.closest(".sort-handle")
-    if (!onGrip && event.target.closest("a, button, input, select, textarea, form, summary")) return
+    if (!onGrip && event.target.closest("a, button, input, select, textarea, form, summary, [popover]")) return
 
     const start = { x: event.clientX, y: event.clientY }
     const touch = event.pointerType === "touch"

@@ -24,8 +24,14 @@ Rails.application.routes.draw do
     patch :order, on: :collection, to: "wishes#reorder"
     # "I bought this" / "Never mind", on someone else's wish, and moving
     # your gift along (ordered, arrived, wrapped).
-    resource :purchase, only: [ :create, :update, :destroy ]
+    resource :purchase, only: [ :create, :update, :destroy ] do
+      post :give
+    end
+    # "I got this", on your own wish.
+    resource :received_gift, only: :create, path: "received"
   end
+  # "Put it back": you hadn't got it after all.
+  resources :received_gifts, only: :destroy
   # Someone else's list, with what's been bought.
   resources :people, only: :show
   # Everything you've bought, by person.

@@ -1,0 +1,6 @@
+<% if @count.zero? %>Your list is empty right now. Add a few things you'd love to get:
+a name and a rough price are all it takes.
+<% else %>You have <%= pluralize(@count, "wish", plural: "wishes") %> on your list. Take a minute to add
+anything new, and take off what you've gone off.
+<% end %>
+Update my list: <%= wishes_url %>
