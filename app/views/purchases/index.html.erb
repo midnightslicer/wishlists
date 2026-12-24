@@ -32,8 +32,9 @@
     <h2 class="section-title"><%= icon(:gift) %>Shop a list</h2>
     <ul class="shop-list-chips">
       <% @others.each do |person| %>
-        <% total = @wish_counts.fetch(person.id, 0)
-           open = @open_counts[person.id] %>
+        <% count = @list_counts.fetch(person.id)
+           total = count.wishes
+           open = count.open %>
         <li>
           <%= link_to person_path(person), class: "shop-list-chip", style: "--user-color: #{person.color}; --user-fg: #{contrast_color(person.color)}" do %>
             <%= person_avatar(person) %>

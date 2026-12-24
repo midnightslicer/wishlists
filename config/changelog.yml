@@ -1,0 +1,13 @@
+# What's new, newest first: what people read in the "What's new" popup and
+# from the version number on the account page (AppVersion). Plain words,
+# one change per line, the way you'd say it at the table. date is optional.
+# Everyone reads the same words, so nothing here can be about anyone's gifts.
+- version: "1.0"
+  date: 2026-12-23
+  changes:
+    - "Keep one list of what you'd love to get: a name, a price, and a link if it helps. Drag your favourites to the top."
+    - "See everyone else's list, and tap Bought when you've got something, so nobody buys it twice."
+    - "Your own list never shows what's been bought, so your gifts stay a surprise."
+    - "Shopping keeps track of the gifts you're giving, from in the cart to wrapped."
+    - "Got something? Tap Got it, and it moves from your list to your archive."
+    - "Share your list by link with anyone who isn't here."

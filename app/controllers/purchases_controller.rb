@@ -9,20 +9,22 @@ class PurchasesController < ApplicationController
 
   # GET /shopping
   def index
-    purchases = current_user.purchases.includes(wish: [ { user: { avatar_attachment: :blob } }, { purchases: :user } ]).to_a
+    @members = current_space.people
+    purchases = current_user.purchases.includes(wish: :purchases).to_a
+    wishes = purchases.map(&:wish)
+    current_space.introduce(wishes, :user)
+    current_space.introduce(wishes.flat_map(&:purchases), :user, :recorded_by)
     # Only people still in your space (they always are, but stay safe).
     purchases.select! { |purchase| purchase.wish.user.space_id == current_space.id }
     @groups = purchases.group_by { |purchase| purchase.wish.user }
                        .sort_by { |person, _| person.display_name.downcase }
     @total_cents = purchases.sum(&:cost_cents)
     # Everyone else's list, one tap away.
-    @members = current_space.members_by_name.with_attached_avatar.to_a
     @others = @members.reject { |person| person.id == current_user.id }
-    @wish_counts = Wish.listed.where(user_id: @others.map(&:id)).group(:user_id).count
-    @open_counts = current_space.open_wish_counts(viewer: current_user)
+    @list_counts = current_space.list_counts(viewer: current_user)
     # The archive: what you bought that's been given.
-    @given = current_user.gifts_given.bought.newest_first.includes(user: { avatar_attachment: :blob })
-                         .where(user_id: @others.map(&:id)).to_a
+    @given = current_user.gifts_given.bought.newest_first.where(user_id: @others.map(&:id)).to_a
+    current_space.introduce(@given, :user)
   end
 
   # POST /wishes/:wish_id/purchase: "Bought". `buyer` is "me" (the

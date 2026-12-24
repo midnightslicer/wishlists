@@ -1,6 +1,15 @@
 // Entry point for the build script in your package.json
-import { Turbo } from "@hotwired/turbo-rails"
+//
+// Turbo itself, plus the one thing the app needs from turbo-rails: Rails's
+// _method in form posts (PATCH, DELETE). turbo-rails' own entry also brings
+// Action Cable, which nothing here connects to. (By path: the package only
+// exports the whole of itself.)
+import * as Turbo from "@hotwired/turbo"
+import { encodeMethodIntoRequestBody } from "../../node_modules/@hotwired/turbo-rails/app/javascript/turbo/fetch_requests"
 import "./controllers"
+
+window.Turbo = Turbo
+addEventListener("turbo:before-fetch-request", encodeMethodIntoRequestBody)
 
 // On a visit to a page seen before, Turbo paints its cached copy at once
 // (the preview: phones never prefetch, so this is what makes a tap feel

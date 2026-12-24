@@ -7,6 +7,7 @@ admin:
   email: admin@example.com
   encrypted_password: <%= password %>
   display_name: Admin User
+  last_seen_version: <%= AppVersion::CURRENT %>
   color: "#6366f1"
   admin: true
   organizer: true
@@ -16,6 +17,7 @@ member:
   email: member@example.com
   encrypted_password: <%= password %>
   display_name: Member User
+  last_seen_version: <%= AppVersion::CURRENT %>
   color: "#22c55e"
 
 sarah:
@@ -23,6 +25,7 @@ sarah:
   email: sarah@example.com
   encrypted_password: <%= password %>
   display_name: Sarah
+  last_seen_version: <%= AppVersion::CURRENT %>
   color: "#ec4899"
 
 # Another family: must never see (or be seen by) the Smiths.
@@ -31,5 +34,6 @@ outsider:
   email: outsider@example.com
   encrypted_password: <%= password %>
   display_name: Olivia Garcia
+  last_seen_version: <%= AppVersion::CURRENT %>
   color: "#f97316"
   organizer: true

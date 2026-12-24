@@ -36,6 +36,8 @@ Rails.application.routes.draw do
   resources :people, only: :show
   # Everything you've bought, by person.
   get "shopping", to: "purchases#index", as: :shopping
+  # Someone's profile photo. The version changes with the photo.
+  get "photos/:user_id/:version", to: "photos#show", as: :photo, constraints: { user_id: /\d+/, version: /\d+-\d+/ }
   # Christmas mode: everyone's own wreath round their avatar (Wreath).
   get "wreaths/:version/:id", to: "wreaths#show", as: :wreath, format: true,
                               constraints: { version: /\d+/, id: /\d+/, format: :svg }
@@ -52,6 +54,10 @@ Rails.application.routes.draw do
   namespace :account do
     root to: "profiles#show"
     resource :profile, only: :update
+    # "What's new" was closed (AppVersion).
+    resource :changelog, only: [] do
+      post :seen
+    end
   end
 
   # Admin namespace (admin check in Admin::BaseController)

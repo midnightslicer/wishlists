@@ -5,12 +5,11 @@ class HomeController < ApplicationController
   before_action :authenticate_user!
 
   def show
-    @members = current_space.members_by_name.with_attached_avatar.to_a
-    @others = @members.reject { |member| member == current_user }
-    listed = Wish.listed.where(user_id: @members.map(&:id))
-    @wish_counts = listed.group(:user_id).count
-    # Only for other people's lists: wishes with some left to buy.
-    @open_counts = current_space.open_wish_counts(viewer: current_user)
+    @others = current_space.people.reject { |member| member == current_user }
+    # Counted apart from the others, whose counts look at purchases.
+    @my_wishes = current_user.listed_wishes.count
+    # Only for other people's lists: with how many are left to buy.
+    @list_counts = current_space.list_counts(viewer: current_user)
     @my_purchases = current_user.purchases.count
   end
 end

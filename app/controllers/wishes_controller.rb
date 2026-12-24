@@ -52,8 +52,9 @@ class WishesController < ApplicationController
   # only been bought: the archive on your list is safe to show you.
   def load_list
     @wishes = current_user.listed_wishes.to_a
-    @received = current_user.gifts_received.newest_first.includes(:giver).to_a
-    @members = current_space.members_by_name.where.not(id: current_user.id).to_a
+    @received = current_user.gifts_received.newest_first.to_a
+    current_space.introduce(@received, :giver)
+    @members = current_space.people.reject { |person| person == current_user }
   end
 
   def set_wish

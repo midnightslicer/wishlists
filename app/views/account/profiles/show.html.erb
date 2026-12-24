@@ -12,4 +12,13 @@
 </section>
 
 <%= render "hearth_auth/account/security", user: @user %>
+
+<%# The version; tapping it shows what's new again. content_for asks the
+    layout for the popup (layouts/_changelog). %>
+<% content_for :changelog_button, "yes" %>
+<p class="app-version">
+  <button type="button" class="btn btn-quiet btn-small" data-changelog-open aria-haspopup="dialog">
+    <%= icon_label(:sparkles, "Version #{AppVersion::CURRENT}") %>
+  </button>
+</p>
 </div>

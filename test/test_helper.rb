@@ -31,6 +31,16 @@ class ActionDispatch::IntegrationTest
 
   # The CSS selector for a wish's card.
   def wish_card(wish) = "##{dom_id(wish)}"
+
+  # The SQL a block runs, without schema lookups and transactions.
+  def capture_sql(&)
+    queries = []
+    count = lambda do |event|
+      queries << event.payload[:sql] unless event.payload[:cached] || %w[SCHEMA TRANSACTION].include?(event.payload[:name])
+    end
+    ActiveSupport::Notifications.subscribed(count, "sql.active_record", &)
+    queries
+  end
 end
 
 FakeAuthenticator = HearthAuth::Test::FakeAuthenticator

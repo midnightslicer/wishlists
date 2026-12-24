@@ -10,7 +10,7 @@
     <div class="form-field buyer-field">
       <%= label_tag "#{id}_giver", "Who gave it to you? (optional)" %>
       <%= select_tag :giver,
-                     options_for_select([ [ "Leave it blank", "" ] ] + @members.map { |person| [ person.display_name, person.id ] } + [ [ "Someone else…", "name" ] ], ""),
+                     people_options([ "Leave it blank", "" ], @members),
                      id: "#{id}_giver", data: { buyer_choice_target: "choice", action: "buyer-choice#toggleName" } %>
     </div>
     <div class="form-field buyer-field" data-buyer-choice-target="nameField" hidden>

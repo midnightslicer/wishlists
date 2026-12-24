@@ -24,14 +24,12 @@ module ApplicationHelper
 
   # What goes inside a .person-avatar disc: their photo, else initials.
   def avatar_content(user)
-    user.avatar_saved? ? photo_tag(user.avatar) : initials(user.display_name)
+    user.avatar_saved? ? photo_tag(user) : initials(user.display_name)
   end
 
-  # A stored photo (SmallPhoto) as an <img>. The signed link is made once
-  # per page however many times the same face or place shows.
-  def photo_tag(attachment)
-    (@photo_tags ||= {})[attachment.blob_id] ||=
-      image_tag(rails_blob_path(attachment, only_path: true), alt: "", loading: "lazy", decoding: "async")
+  # Someone's photo as an <img> (PhotosController).
+  def photo_tag(user)
+    image_tag(photo_path(user, user.avatar_version), alt: "", loading: "lazy", decoding: "async")
   end
 
   # The app's main pages, for the top nav (desktop) and the tab bar (phone):
@@ -49,6 +47,14 @@ module ApplicationHelper
     URI.parse(url.to_s).host&.delete_prefix("www.") || url
   rescue URI::InvalidURIError
     url
+  end
+
+  # The choices for who bought or gave something: `first` (chosen), each of
+  # `people`, then a typed name. Every wish on a page has the same ones, so
+  # they're made once for it.
+  def people_options(first, people)
+    (@people_options ||= {})[[ first, people.map(&:id) ]] ||=
+      options_for_select([ first ] + people.map { |person| [ person.display_name, person.id ] } + [ [ "Someone else…", "name" ] ], first.last)
   end
 
   # Prices are whole cents: "$24.99", or "$25" when there are none.

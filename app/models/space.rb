@@ -14,15 +14,37 @@ class Space < ApplicationRecord
     users.order(:display_name)
   end
 
-  # For a shopper: how many wishes each other person has with some left to
-  # buy, by user id. Never call it to show anyone their own list's state.
-  def open_wish_counts(viewer:)
-    listed = Wish.listed.where(user_id: users.where.not(id: viewer.id).select(:id))
-    bought = Purchase.joins(:wish).merge(listed).group(:wish_id).sum(:quantity)
-    counts = Hash.new(0)
-    listed.pluck(:id, :user_id, :quantity).each do |id, user_id, quantity|
-      counts[user_id] += 1 if bought.fetch(id, 0) < quantity
+  # Everyone in it, by name, with their photos, in one query for the page.
+  # Records that point at someone here can take them from it (`introduce`)
+  # rather than load them again.
+  def people
+    @people ||= members_by_name.with_photo.to_a
+  end
+
+  # Fills in belongs_to people (`:user`, `:giver`) on loaded records from
+  # `people`. Anyone not in it is left to load as usual.
+  def introduce(records, *associations)
+    by_id = people.index_by(&:id)
+    records.each do |record|
+      associations.each do |name|
+        association = record.association(name)
+        person = by_id[record[association.reflection.foreign_key]]
+        association.target = person if person
+      end
     end
-    counts
+  end
+
+  # How many wishes someone has, and how many have some left to buy.
+  ListCount = Data.define(:wishes, :open)
+
+  # For a shopper: every other person's ListCount, by user id. The viewer is
+  # never in it (asking is a KeyError), since what's left on your own list
+  # says what's been bought.
+  def list_counts(viewer:)
+    others = users.where.not(id: viewer.id)
+    bought = "(SELECT COALESCE(SUM(purchases.quantity), 0) FROM purchases WHERE purchases.wish_id = wishes.id)"
+    rows = others.left_joins(:listed_wishes).group("users.id")
+                 .pluck("users.id", Arel.sql("COUNT(wishes.id)"), Arel.sql("COALESCE(SUM(wishes.quantity > #{bought}), 0)"))
+    rows.to_h { |id, wishes, open| [ id, ListCount.new(wishes:, open:) ] }
   end
 end

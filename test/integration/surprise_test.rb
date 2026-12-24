@@ -73,6 +73,63 @@ class SurpriseTest < ActionDispatch::IntegrationTest
     assert_no_match(/Wool socks/, page_text)
   end
 
+  # The strongest way to say it: what isn't read can't be given away, by the
+  # page or by how long it takes.
+  test "the owner's own pages never look at purchases, or at when a wish was last touched" do
+    @owner.share_list!
+    sign_in @owner
+    [ wishes_path, edit_wish_path(@socks), new_wish_path, account_root_path, shared_list_path(@owner.share_token) ].each do |path|
+      queries = capture_sql { get path }
+      assert_response :success, path
+      assert_empty queries.grep(/purchases/), path
+    end
+  end
+
+  test "a purchase changes nothing in the owner's responses, headers included" do
+    @owner.share_list!
+    sign_in @owner
+    paths = [ root_path, wishes_path, edit_wish_path(@socks), account_root_path, shared_list_path(@owner.share_token) ]
+    before = paths.map { |path| owner_sees(path) }
+
+    sign_in @buyer
+    post wish_purchase_path(@socks), params: { quantity: 2 }
+    patch wish_purchase_path(@socks), params: { progress: "wrapped" }
+    get shopping_path # the buyer's own message, in the browser this test shares
+    sign_in @owner
+    paths.zip(before).each { |path, was| assert_equal was, owner_sees(path), path }
+  end
+
+  test "an admin's backup page counts the same after taking off a wish, bought or not" do
+    @owner.update!(admin: true)
+    sign_in @owner
+    [ [ @socks, 2 ], [ wishes(:slippers), 1 ] ].each do |wish, left|
+      delete wish_path(wish)
+      get admin_backup_path
+      assert_match(/\b#{left} wish(es)?\b/, page_text)
+    end
+  end
+
+  test "counts for shoppers leave the viewer out altogether" do
+    counts = @owner.space.list_counts(viewer: @owner)
+    assert_not counts.key?(@owner.id)
+    seen_by_sarah = @owner.space.list_counts(viewer: @buyer)
+    assert_equal Space::ListCount.new(wishes: 2, open: 2), seen_by_sarah.fetch(@owner.id)
+    assert_equal Space::ListCount.new(wishes: 0, open: 0), seen_by_sarah.fetch(users(:admin).id)
+
+    purchases(:sarah_socks).update!(quantity: 3)
+    wishes(:slippers).take_off_list!
+    assert_equal Space::ListCount.new(wishes: 1, open: 0), @owner.space.list_counts(viewer: @buyer).fetch(@owner.id)
+  end
+
+  test "what's new says nothing about anyone's gifts, to anyone" do
+    sign_in @owner
+    get account_root_path
+    owner = css_select("#changelog").to_html
+    sign_in @buyer
+    get account_root_path
+    assert_equal css_select("#changelog").to_html, owner
+  end
+
   test "a buyer sees who bought what" do
     sign_in users(:admin)
     get person_path(@owner)
@@ -86,6 +143,16 @@ class SurpriseTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  # The page and its headers (its ETag and length too), without what's
+  # different on every request.
+  def owner_sees(path)
+    get path
+    assert_response :success, path
+    page = Nokogiri::HTML(response.body)
+    page.css("meta[name=csrf-token], input[name=authenticity_token]").each(&:remove)
+    [ page.to_html, response.headers.to_h.except("x-request-id", "x-runtime", "set-cookie") ]
+  end
 
   def page_text
     Nokogiri::HTML(response.body).at("main").text

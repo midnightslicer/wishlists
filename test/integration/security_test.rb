@@ -81,15 +81,20 @@ class SecurityTest < ActionDispatch::IntegrationTest
   test "photos need a signed-in person, and direct uploads are closed" do
     sign_in @member
     patch account_profile_path, params: { user: { avatar: fixture_file_upload("avatar.png", "image/png") } }
-    path = Rails.application.routes.url_helpers.rails_blob_path(@member.reload.avatar, only_path: true)
+    get root_path
+    path = css_select(".nav-avatar img").first["src"]
     get path
-    assert_response :redirect
+    assert_response :success
+    blob_path = rails_blob_path(@member.reload.avatar, only_path: true) # Active Storage's own
     post rails_direct_uploads_path, params: { blob: { filename: "x.png", byte_size: 1, checksum: "x", content_type: "image/png" } }
     assert_response :forbidden
 
     sign_out @member
-    get path
-    assert_response :unauthorized
+    [ path, blob_path ].each do |url|
+      get url, headers: { "Accept" => "image/*" }
+      assert_includes [ 302, 401 ], response.status, url
+      assert_no_match(/PNG/, response.body.b)
+    end
   end
 
   test "an admin's security reset signs the person out everywhere" do

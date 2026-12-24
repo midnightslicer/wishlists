@@ -13,6 +13,17 @@ class User < ApplicationRecord
 
   small_photo :avatar
 
+  # Everyone with their photo, in one query. Only which photo it is: the
+  # page needs its address, not the file's record (PhotosController).
+  scope :with_photo, -> { eager_load(:avatar_attachment) }
+
+  # The signed-in person, on every request (Devise finds them by the id in
+  # the session): with their space and photo, which every page shows, in the
+  # same query.
+  def self.serialize_from_session(...)
+    eager_load(:space, :avatar_attachment).scoping { super }
+  end
+
   belongs_to :space
   # Purchases on this person's wishes go with the wishes (Wish).
   has_many :wishes, dependent: :destroy
@@ -34,6 +45,9 @@ class User < ApplicationRecord
   # override the palette swatch (both used to post user[color], and the box,
   # prefilled with the old colour, came last and won). Filled in, it wins.
   attr_accessor :custom_color
+
+  # Nothing's new to someone who just joined (AppVersion).
+  before_create { self.last_seen_version ||= AppVersion::CURRENT }
 
   before_validation :apply_custom_color
   before_validation :normalize_color

@@ -19,7 +19,7 @@
 
 <div class="dashboard-grid">
   <%# Yours first, and it only counts wishes: never what's been bought. %>
-  <% count = @wish_counts.fetch(current_user.id, 0) %>
+  <% count = @my_wishes %>
   <%= link_to wishes_path, class: "person-card person-card-link is-me", style: "--user-color: #{current_user.color}; --user-fg: #{contrast_color(current_user.color)}" do %>
     <div class="person-identity">
       <%= person_avatar(current_user) %>
@@ -35,8 +35,9 @@
   <% end %>
 
   <% @others.each do |person| %>
-    <% total = @wish_counts.fetch(person.id, 0)
-       open = @open_counts[person.id] %>
+    <% count = @list_counts.fetch(person.id)
+       total = count.wishes
+       open = count.open %>
     <%= link_to person_path(person), class: "person-card person-card-link", style: "--user-color: #{person.color}; --user-fg: #{contrast_color(person.color)}" do %>
       <div class="person-identity">
         <%= person_avatar(person) %>

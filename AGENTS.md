@@ -44,6 +44,13 @@ Sharing a list (`ListSharesController` on My list, `SharedListsController` at
 never load purchases, and shows initials only (photos and wreaths need
 sign-in and name the id: `person_avatar(..., public: true)`).
 
+The version is `AppVersion::CURRENT`, shown at the foot of the account page,
+which opens "What's new" (`config/changelog.yml`, `layouts/_changelog`). For a
+release, bump it and add an entry at the top of the changelog in plain family
+words: everyone gets the popup once, until they close it
+(`users.last_seen_version`). Everyone reads the same words, so never write
+anything there that depends on, or hints at, anyone's gifts.
+
 ## Running locally
 
 ```sh
@@ -109,7 +116,8 @@ password `wishlists-dev-123`.
   - `Gift` (the archive: a copy of a wish that's been given, `user` got it,
     `giver`/`giver_name` gave it). Made by `Gift.give!` (the buyer's **Given**
     on Shopping, or `GiveDueGiftsJob` on `Purchase#gives_itself_on`: January 31
-    for Christmas, 30 days after a birthday, whichever is
+    for Christmas, 30 days after a birthday (`birthday_on`, kept when it's
+    bought: the owner can edit the one on their profile), whichever is
     later; never while it's `in_cart`, unless the buyer is a typed name,
     which has no steps) and `Gift.receive!` (the owner's **Got it** on My list). Both
     remove the purchase and call `Wish#got!`, which lowers the quantity or
@@ -141,6 +149,8 @@ password `wishlists-dev-123`.
     and `config/locales/hearth_auth.en.yml` (the words Wishlists says
     differently).
 - Controllers:
+  - `PhotosController` (`/photos/:user_id/:version`): a profile photo, for
+    their space and admins. See "Speed and caching".
   - `HomeController` (`/`): a card per person. Your own card counts wishes
     only; other people's also count what's still up for grabs.
   - `WishesController` (`/wishes`): your own list. Never reads purchases.
@@ -258,6 +268,28 @@ either way). In practice:
 - `test/integration/surprise_test.rb` checks every page the owner can reach;
   extend it when you add one.
 
+## Speed and caching
+
+- People come from `current_space.people` (by name, with photos, one query a
+  request); `Space#introduce` fills in `user`/`giver` on loaded records from it
+  instead of loading them again. `User.serialize_from_session` loads the
+  signed-in person with their space and photo in one query.
+  `test/integration/query_count_test.rb` holds the main pages to their counts.
+- `Space#list_counts(viewer:)` counts wishes and what's up for grabs for
+  everyone but the viewer. Your own count is a separate query that never
+  touches purchases.
+- **No page, fragment or count is cached, and no page answers 304**, on
+  purpose: pages carry CSRF tokens and flashes, and a key or ETag that moves
+  when something's bought would tell the owner. Don't add `touch: true` to a
+  purchase, or key anything an owner gets on a wish's `updated_at`.
+- Photos are `private`, kept a year by the browser: a new photo has a new
+  address (`avatar_version`). Never make them `public`.
+- `/assets` files with a digest are kept for good and a missing one never is
+  (`lib/middleware/asset_cache_headers.rb`); the rest of `public/` is kept an
+  hour. Refer to images in CSS as `url("/christmas/...")`: Propshaft adds the digest.
+- `application.js` imports Turbo itself, not `@hotwired/turbo-rails`, whose
+  entry brings Action Cable. Source maps are for `bin/dev` only.
+
 ## Conventions
 
 - **Space scoping is mandatory.** Every query for people, wishes, purchases
@@ -293,6 +325,9 @@ either way). In practice:
   `<body>` lacks `data-signed-in`), so Back can't repaint the last person's
   pages on a shared device.
 - Rate limits are per IP; behind a public-IP proxy or CDN set `TRUSTED_PROXIES`.
+  `config/deploy.yml` sets it to Cloudflare's ranges, with `forward_headers`
+  on so the visitor's address gets here; `test/trusted_proxies_test.rb`
+  checks it can't be faked. Update the list if Cloudflare's changes.
   Organizers' invitations are limited too (20 an hour each): "already has an
   account" says that an address has one, in any space.
 - Sessions: `User#authenticatable_salt` adds `session_token` to the password
@@ -306,8 +341,9 @@ either way). In practice:
   `current_user` goes in that list (set it in
   `config/initializers/hearth_auth.rb`).
 - Rate limits live in Solid Cache in production.
-- Photos are signed blob links that also need sign-in; direct uploads are
-  closed (`config/initializers/active_storage.rb`). They're shrunk and
+- Photos need sign-in and the same space (`PhotosController`); Active
+  Storage's own links, which nothing renders, need sign-in too, and direct
+  uploads are closed (`config/initializers/active_storage.rb`). They're shrunk and
   cropped in the browser (`photo_upload_controller.js`, which strips EXIF);
   `SmallPhoto` accepts only JPEG/PNG/WebP up to 2 MB, sniffed.
 - Production: `FORCE_SSL` defaults to true; `APP_URL` and/or `APP_HOSTS` turn

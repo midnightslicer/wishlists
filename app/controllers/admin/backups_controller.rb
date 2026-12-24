@@ -14,8 +14,10 @@ module Admin
     DIR = Rails.root.join("tmp/backups")
     KEEP_FOR = 1.hour
 
+    # Listed wishes only: one that's kept after its owner took it off was
+    # bought, and an admin watching the number would learn that of their own.
     def show
-      @counts = { people: User.count, spaces: Space.count, wishes: Wish.count, photos: ActiveStorage::Blob.count }
+      @counts = { people: User.count, spaces: Space.count, wishes: Wish.listed.count, photos: ActiveStorage::Blob.count }
     end
 
     def create

@@ -14,9 +14,10 @@ class WishStatus
     @viewer = viewer
   end
 
-  # Purchases, preloaded with their buyers where the page loaded them.
+  # Purchases, preloaded with their buyers where the page loaded them. A
+  # status is for one look at the wish: make a new one after buying.
   def purchases
-    wish.purchases.sort_by(&:created_at)
+    @purchases ||= wish.purchases.sort_by(&:created_at)
   end
 
   def bought

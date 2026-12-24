@@ -102,6 +102,35 @@ class BackupTest < ActionDispatch::IntegrationTest
     assert_equal [ "The Garcias", "The Smiths" ], Space.order(:name).pluck(:name)
   end
 
+  test "a backup from before versions and kept birthdays restores with both filled in" do
+    @member.update!(birthday: "1992-02-29")
+    purchases(:sarah_socks).update_columns(created_at: Time.utc(2026, 1, 10, 12))
+    Backup.write(zip_path)
+    old = File.join(@dir, "old.sqlite3")
+    Zip::File.open(zip_path) do |zip|
+      File.binwrite(old, zip.read(Backup::DATABASE))
+      SQLite3::Database.open(old) do |db|
+        db.execute("ALTER TABLE users DROP COLUMN last_seen_version")
+        db.execute("ALTER TABLE purchases DROP COLUMN birthday_on")
+        db.execute("DELETE FROM schema_migrations WHERE version >= '20261223120000'")
+      end
+      zip.get_output_stream(Backup::DATABASE) { |io| io.write(File.binread(old)) }
+    end
+
+    wipe!
+    assert_equal 4, Backup.restore(zip_path).people
+    assert_equal [ "1.0" ], User.distinct.pluck(:last_seen_version)
+    assert_equal Date.new(2026, 3, 1), Purchase.find(purchases(:sarah_socks).id).birthday_on
+  end
+
+  test "a backup keeps which version each person has seen" do
+    @member.update_column(:last_seen_version, "0.9")
+    Backup.write(zip_path)
+    wipe!
+    Backup.restore(zip_path)
+    assert_equal "0.9", User.find(@member.id).last_seen_version
+  end
+
   test "restore refuses a server that has accounts, and a newer app's backup" do
     Backup.write(zip_path)
     error = assert_raises(Backup::Invalid) { Backup.restore(zip_path) }

@@ -36,3 +36,6 @@ application.register("snow", SnowController)
 
 import BuyerChoiceController from "./buyer_choice_controller"
 application.register("buyer-choice", BuyerChoiceController)
+
+import ChangelogController from "./changelog_controller"
+application.register("changelog", ChangelogController)

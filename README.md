@@ -51,7 +51,8 @@ container; deploy it with Docker Compose or Kamal.
   asks first. Nobody else sees either archive.
 - Forgot to? Gifts bought November 1 to December 25 are marked given on
   January 31, and gifts bought in the 60 days before someone's birthday
-  30 days after it. If both fit, the later date counts. Anything still In cart
+  30 days after it. If both fit, the later date counts. The birthday is the
+  one on file when the gift was bought; changing it later moves nothing. Anything still In cart
   is left alone.
 - **Invite someone** sits at the top of Everyone for your space's organizers,
   with who's still to join on the same page.
@@ -94,7 +95,7 @@ Optional settings go in a `.env` file next to `compose.yml`:
 | `FORCE_SSL=true` | Set when a reverse proxy serves the app over https. Compose defaults to `false` (plain http on a LAN, so cookies aren't https-only) |
 | `APP_HOSTS` | Extra hostnames to accept (comma separated), e.g. a LAN name. With neither this nor `APP_URL` set, any Host header is accepted |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Email, if you'd rather not enter it in Admin > Settings |
-| `TRUSTED_PROXIES` | Only behind a proxy or CDN on a public address (Cloudflare, say): its IP ranges, comma separated, so sign-in rate limits count each visitor rather than the proxy. Not needed for Kamal, Docker or a LAN proxy |
+| `TRUSTED_PROXIES` | Only behind a proxy or CDN on a public address (Cloudflare, say): its IP ranges, comma separated, so sign-in rate limits count each visitor rather than the proxy. Not needed for Docker or a LAN proxy; `config/deploy.yml` already lists Cloudflare's |
 | `APP_NAME` | The app's name before an admin changes it (default "Wishlists") |
 
 **https matters.** Passkeys and the copy buttons only work over https (or on

@@ -150,6 +150,24 @@ class GiftTest < ActiveSupport::TestCase
     assert_nil due("2026-07-01")
   end
 
+  test "changing your birthday never brings a gift forward" do
+    @member.update!(birthday: "1990-12-15")
+    purchase = Purchase.create!(wish: @slippers, user: @sarah, progress: :wrapped, created_at: Time.utc(2026, 10, 20, 12))
+    @member.update!(birthday: "1990-10-25")
+    assert_no_difference("Gift.count") { GiveDueGiftsJob.perform_now(Date.new(2026, 12, 23)) }
+    assert_equal Date.new(2027, 1, 14), purchase.reload.gives_itself_on
+
+    @member.update!(birthday: nil)
+    assert_equal Date.new(2027, 1, 14), purchase.reload.gives_itself_on
+  end
+
+  test "a birthday added after a gift was bought doesn't give it away" do
+    @member.update!(birthday: nil)
+    purchase = Purchase.create!(wish: @slippers, user: @sarah, progress: :wrapped, created_at: Time.utc(2026, 9, 20, 12))
+    @member.update!(birthday: "1990-10-25")
+    assert_nil purchase.reload.gives_itself_on
+  end
+
   test "for a birthday near Christmas, the later day wins so nothing's given away early" do
     @member.update!(birthday: "1990-11-10")
     assert_equal "2026-12-10", due("2026-10-20")
@@ -167,6 +185,7 @@ class GiftTest < ActiveSupport::TestCase
   def buy(wish, user) = Purchase.create!(wish:, user:)
 
   def due(bought_on)
-    Purchase.new(wish: @member.wishes.first, user: @sarah, progress: :ordered, created_at: Time.zone.parse(bought_on).noon).gives_itself_on&.iso8601
+    purchase = Purchase.create!(wish: @slippers.reload, user: @sarah, progress: :ordered, created_at: Time.zone.parse(bought_on).noon)
+    purchase.reload.gives_itself_on&.iso8601.tap { purchase.destroy! }
   end
 end

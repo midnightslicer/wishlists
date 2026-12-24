@@ -5,13 +5,16 @@ class PeopleController < ApplicationController
   before_action :authenticate_user!
 
   def show
-    @person = current_space.users.find_by(id: params[:id]) or return not_found
-    return redirect_to(wishes_path) if @person == current_user
+    return redirect_to(wishes_path) if params[:id] == current_user.to_param
 
-    wishes = @person.listed_wishes.includes(purchases: :user).to_a
+    # Who you can mark a gift as bought by ("Nana bought this"), and who
+    # bought what.
+    @members = current_space.people
+    @person = @members.find { |member| member.to_param == params[:id] } or return not_found
+
+    wishes = @person.listed_wishes.includes(:purchases).to_a
+    current_space.introduce(wishes.flat_map(&:purchases), :user, :recorded_by)
     statuses = wishes.map { |wish| WishStatus.new(wish, viewer: current_user) }
     @open, @bought = statuses.partition { |status| !status.all_bought? }
-    # Who you can mark a gift as bought by ("Nana bought this").
-    @members = current_space.members_by_name.to_a
   end
 end

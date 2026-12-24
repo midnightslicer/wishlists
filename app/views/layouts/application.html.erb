@@ -64,6 +64,7 @@
     </main>
 
     <%= render "layouts/tab_bar" if user_signed_in? %>
+    <%= render "layouts/changelog" if user_signed_in? && (content_for?(:changelog_button) || AppVersion.unseen_by?(current_user)) %>
 
     <%# Christmas mode: snow falling over the page and piling up along the
         bottom (snow_controller.js). Permanent, so the snow and its pile carry

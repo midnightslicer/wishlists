@@ -33,7 +33,7 @@ module WishlistsApp
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks])
+    config.autoload_lib(ignore: %w[assets tasks middleware])
 
     # Active Record encryption keys for secrets stored in the database (the
     # SMTP password, TOTP secrets). Keys in credentials win, so installs that
@@ -54,6 +54,10 @@ module WishlistsApp
     config.active_storage.analyzers = []
     config.active_storage.previewers = []
     config.active_storage.variant_processor = :disabled
+
+    # A job's arguments are what it sends, such as an emailed sign-in link and
+    # code. None of that belongs in the log.
+    config.active_job.log_arguments = false
 
     # Configuration for the application, engines, and railties goes here.
     #

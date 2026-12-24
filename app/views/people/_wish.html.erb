@@ -107,7 +107,7 @@
           <div class="form-field buyer-field">
             <%= label_tag "#{buy_id}_buyer", "Who?" %>
             <%= select_tag :buyer,
-                           options_for_select([ [ "Me", "me" ] ] + givers.map { |person| [ person.display_name, person.id ] } + [ [ "Someone else…", "name" ] ], "me"),
+                           people_options([ "Me", "me" ], givers),
                            id: "#{buy_id}_buyer", data: { buyer_choice_target: "choice", action: "buyer-choice#toggleName" } %>
           </div>
           <div class="form-field buyer-field" data-buyer-choice-target="nameField" hidden>

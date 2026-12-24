@@ -42,6 +42,11 @@ class Purchase < ApplicationRecord
   # Moving it along (ordered, wrapped) isn't: that keeps "changed since".
   before_save :remember_wish, if: -> { new_record? || quantity_changed? }
 
+  # Their next birthday, kept from the day it was bought. Never worked out
+  # from their profile later: they can edit that, and moving a birthday back
+  # would have their gifts given, and shown to them, early.
+  before_create -> { self.birthday_on = wish.user.next_birthday((created_at || Time.current).to_date) }
+
   Change = Data.define(:field, :was, :now)
 
   # The wish changed (name, price, link or how many) after this was bought.
@@ -119,7 +124,7 @@ class Purchase < ApplicationRecord
   def occasion_and_due
     bought_on = created_at.to_date
     christmas = Date.new(bought_on.year, 12, 25)
-    birthday = wish.user.next_birthday(bought_on)
+    birthday = birthday_on
     [
       ([ christmas, Date.new(christmas.year + 1, 1, 31) ] if bought_on.between?(Date.new(bought_on.year, 11, 1), christmas)),
       ([ birthday, birthday + 30 ] if birthday && birthday - bought_on <= 60)

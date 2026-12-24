@@ -64,7 +64,52 @@ class ProfileTest < ActionDispatch::IntegrationTest
 
     sign_in users(:sarah)
     get root_path
-    assert_select "a.person-card[href=?] .person-avatar img[src*='/rails/active_storage/']", person_path(@member)
+    assert_select "a.person-card[href=?] .person-avatar img[src='#{photo_path(@member, @member.avatar_version)}']", person_path(@member)
+  end
+
+  test "a photo comes straight back, for the browser alone to keep for good; a new one has a new address" do
+    attach_avatar
+    get photo_path(@member, @member.avatar_version)
+    assert_response :success
+    assert_equal file_fixture("avatar.png").binread, response.body
+    assert_equal "image/png", response.media_type
+    assert_equal %w[immutable max-age=31556952 private], response.headers["Cache-Control"].split(", ").sort
+
+    get photo_path(@member, @member.avatar_version), headers: { "If-None-Match" => response.headers["ETag"] }
+    assert_response :not_modified
+
+    old = @member.avatar_version
+    attach_avatar
+    assert_not_equal old, @member.reload.avatar_version
+    get photo_path(@member, old)
+    assert_response :not_found
+    assert_no_match(/max-age=3/, response.headers["Cache-Control"].to_s)
+  end
+
+  test "another family can't open a photo, even knowing its address; an admin can" do
+    attach_avatar
+    sign_in users(:outsider)
+    get photo_path(@member, @member.avatar_version)
+    assert_response :not_found
+
+    sign_in users(:admin)
+    get photo_path(@member, @member.avatar_version)
+    assert_response :success
+  end
+
+  test "a photo whose file is missing is a 404 nobody keeps" do
+    attach_avatar
+    @member.avatar.blob.service.delete(@member.avatar.blob.key)
+    get photo_path(@member, @member.avatar_version)
+    assert_response :not_found
+    assert_no_match(/immutable/, response.headers["Cache-Control"].to_s)
+  end
+
+  test "a refused photo leaves the page showing initials, not a broken picture" do
+    fake = Rack::Test::UploadedFile.new(StringIO.new("<svg/>"), "image/png", original_filename: "x.png")
+    patch account_profile_path, params: profile_params(avatar: fake)
+    assert_response :unprocessable_content
+    assert_select ".person-avatar img", count: 0
   end
 
   test "a file that isn't a picture is refused, whatever it claims to be" do
@@ -82,6 +127,11 @@ class ProfileTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def attach_avatar
+    @member.avatar.attach(io: file_fixture("avatar.png").open, filename: "avatar.png", content_type: "image/png")
+    @member.reload
+  end
 
   def profile_params(**user)
     { user: { display_name: @member.display_name }.merge(user) }

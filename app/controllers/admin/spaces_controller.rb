@@ -24,7 +24,7 @@ module Admin
     end
 
     def edit
-      @members = @space.members_by_name.with_attached_avatar.to_a
+      @members = @space.people
       @invitations = @space.invitations.order(created_at: :desc).select(&:pending?)
     end
 
@@ -32,7 +32,7 @@ module Admin
       if @space.update(space_params)
         redirect_to edit_admin_space_path(@space), notice: "Saved."
       else
-        @members = @space.members_by_name.to_a
+        @members = @space.people
         @invitations = []
         render :edit, status: :unprocessable_content
       end
